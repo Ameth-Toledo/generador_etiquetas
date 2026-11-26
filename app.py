@@ -515,8 +515,11 @@ def generar():
             etiquetas.separar_precio(prod["precio"])  # valida el precio
             limpios.append(prod)
         plantilla = request.args.get("plantilla")
-        por_hoja = int(plantilla) if plantilla in ("1", "4", "6", "8") else 2
-        pdf = etiquetas.construir_pdf(limpios, por_hoja)
+        if plantilla == "tira":
+            pdf = etiquetas.construir_pdf(limpios, "tira")
+        else:
+            por_hoja = int(plantilla) if plantilla in ("1", "4", "6", "8") else 2
+            pdf = etiquetas.construir_pdf(limpios, por_hoja)
     except ValueError:
         return jsonify(error="Hay un precio que no es válido."), 400
     return send_file(io.BytesIO(pdf), mimetype="application/pdf",

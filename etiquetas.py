@@ -62,12 +62,13 @@ def ajustar(f, texto, tam, max_ancho):
     return tam
 
 
-def partir_renglones(texto, tam, ancho_max):
+def partir_renglones(texto, tam, ancho_max, f=None):
     """Parte el texto en renglones por palabras, sin pasarse del ancho."""
+    f = f or NORMAL
     renglones, actual = [], ""
     for palabra in texto.split():
         prueba = (actual + " " + palabra).strip()
-        if actual and medir(NORMAL, prueba, tam) > ancho_max:
+        if actual and medir(f, prueba, tam) > ancho_max:
             renglones.append(actual)
             actual = palabra
         else:
@@ -137,13 +138,16 @@ def llenar_etiqueta(page, pos, p):
 def construir_pdf(productos, por_hoja=2):
     """Devuelve el PDF como bytes (lo usa también la página web).
 
+    por_hoja = "tira" -> tiras de 2 cm de alto y del ancho de su información (diseño propio, hoja carta vertical)
     por_hoja = 1  -> una etiqueta por hoja carta HORIZONTAL, agrandada a ~121 %
     por_hoja = 2  -> plantilla original (2 etiquetas grandes por hoja carta, vertical)
     por_hoja = 4  -> las mismas etiquetas al ~64 %, 2 columnas x 2 filas en hoja carta HORIZONTAL
     por_hoja = 6  -> las mismas etiquetas al ~49 %, 2 columnas x 3 filas en hoja carta vertical
     por_hoja = 8  -> las mismas etiquetas al 50 %, 2 columnas x 4 filas en hoja carta vertical
     """
-    if por_hoja in DISENOS:
+    if por_hoja == "tira":
+        doc = _hojas_de_tiras(productos)
+    elif por_hoja in DISENOS:
         columnas, filas, horizontal, margen = DISENOS[por_hoja]
         # Una hoja de origen por etiqueta, usando siempre el diseño de la etiqueta de arriba
         origen = _hojas_de_dos(productos, solo_arriba=True)
@@ -155,6 +159,164 @@ def construir_pdf(productos, por_hoja=2):
     except Exception:
         pass
     return doc.tobytes(garbage=4, deflate=True)
+
+
+# ------------------------------------------------------------- Tiras de 2 cm ----
+# Cada tira mide 2 cm de alto y de ancho lo que ocupe su información: cada producto tiene su
+# propio ancho (un nombre corto sale angosto, uno largo sale más ancho). Se acomodan una tras
+# otra en renglones de la hoja carta vertical.
+CM = 72 / 2.54                 # puntos por centímetro
+ALTO_TIRA = 2 * CM             # 2 cm de alto
+MARGEN_HOJA = 18               # 0.25 pulgadas: lo que casi cualquier impresora respeta
+ALTO_LOGO = 12.0               # alto del logo en la tira, en puntos
+PAD_TIRA = 5                   # aire a los lados
+HUECO_TIRA = 8                 # espacio entre los textos y el precio
+MIN_TIRA = 120                 # ancho mínimo (~4.2 cm) para que quepa el logo con sus barras
+MIN_IZQ, MAX_IZQ = 60, 300     # bloque de textos: de 2 cm a ~10.6 cm; si el texto es más largo se parte o se corta
+TAM_PRECIO = 30.0
+
+
+def _rango(mayor, menor, paso=0.5):
+    out, v = [], mayor
+    while v >= menor - 1e-9:
+        out.append(v)
+        v -= paso
+    return out
+
+
+def _ajuste(f, texto, ancho, fases):
+    """Parte el texto en renglones. 'fases' = [(tamaños, máximo de renglones), ...]; se usa la primera
+    en la que cabe completo. Si no cabe en ninguna, se corta con '...'. Devuelve (renglones, tamaño)."""
+    texto = " ".join(str(texto or "").split())
+    if not texto:
+        return [], fases[0][0][0]
+    for tamanos, maximo in fases:
+        for tam in tamanos:
+            rg = partir_renglones(texto, tam, ancho, f)
+            if len(rg) <= maximo and all(medir(f, r, tam) <= ancho for r in rg):
+                return rg, tam
+    tamanos, maximo = fases[-1]
+    tam = tamanos[-1]
+    rg = partir_renglones(texto, tam, ancho, f)[:maximo] or [""]
+    r = rg[-1]
+    while r and medir(f, r + "...", tam) > ancho:
+        r = r[:-1]
+    rg[-1] = r.rstrip() + "..."
+    return rg, tam
+
+
+def _una_linea(f, texto, ancho, tam_max, tam_min):
+    rg, tam = _ajuste(f, texto, ancho, [(_rango(tam_max, tam_min), 1)])
+    return (rg[0] if rg else ""), tam
+
+
+def _texto(p, clave):
+    return " ".join(str(p.get(clave, "")).split())
+
+
+def _precio_texto(p):
+    entero, cent = separar_precio(p["precio"])
+    return "$" + entero, "." + cent
+
+
+def _ancho_precio(p, tam=TAM_PRECIO):
+    texto, c = _precio_texto(p)
+    return medir(NEGRITA, texto, tam) + 1.5 + medir(NEGRITA, c, tam * 0.5)
+
+
+def ancho_de_tira(p):
+    """Ancho (en puntos) que necesita la información de un producto en su tira."""
+    w_nombre = medir(NEGRITA, _texto(p, "nombre"), 12)
+    detalle = _texto(p, "detalle")
+    w_det = medir(NORMAL, detalle, 7.5) if detalle else 0
+    codigo, medida = _texto(p, "codigo"), _texto(p, "medida")
+    w_fila = medir(NORMAL, codigo, 8) + (6 + medir(NORMAL, medida, 8) if codigo and medida else
+                                          medir(NORMAL, medida, 8))
+    # un detalle largo se puede partir en 2 renglones, así que no obliga a una tira larguísima
+    aporte_det = w_det if w_det <= 200 else max(200, w_det / 2 + 10)
+    izq = min(MAX_IZQ, max(MIN_IZQ, w_nombre, w_fila, aporte_det)) + 1
+    return max(MIN_TIRA, 2 * PAD_TIRA + izq + HUECO_TIRA + _ancho_precio(p))
+
+
+def _dibujar_tira(page, plantilla, r, p):
+    """Dibuja una etiqueta de 2 cm de alto dentro del rectángulo r (su ancho ya se calculó)."""
+    W = r.width
+    page.draw_rect(r, color=(0.72, 0.72, 0.72), width=0.4)   # guía para cortar
+
+    # Banda superior: el logo de tu plantilla y barras negras a sus lados
+    esc = ALTO_LOGO / 19.5
+    ancho_logo = 70.5 * esc
+    cx = r.x0 + W / 2
+    logo = pymupdf.Rect(cx - ancho_logo / 2, r.y0 + 1.5, cx + ancho_logo / 2, r.y0 + 1.5 + ALTO_LOGO)
+    b0, b1 = logo.y0 + (26.7 - 22.3) * esc, logo.y0 + (36.15 - 22.3) * esc
+    page.show_pdf_page(logo, plantilla, 0, clip=pymupdf.Rect(266.7, 22.3, 337.2, 41.8))
+    page.draw_rect(pymupdf.Rect(r.x0 + 4, b0, logo.x0, b1), color=None, fill=(0, 0, 0))
+    page.draw_rect(pymupdf.Rect(logo.x1, b0, r.x1 - 4, b1), color=None, fill=(0, 0, 0))
+
+    pad = PAD_TIRA
+    x_izq = r.x0 + pad
+    ancho_precio = _ancho_precio(p)
+    ancho_izq = W - 2 * pad - HUECO_TIRA - ancho_precio    # zona de textos (izquierda)
+    base_inferior = r.y1 - 4.5                              # renglón de código y medida
+
+    # Nombre: 1 renglón (de 12 a 8 pt); si no cabe, 2 renglones más chicos
+    rg_n, tam_n = _ajuste(NEGRITA, p["nombre"], ancho_izq,
+                          [(_rango(12, 8), 1), (_rango(9.5, 6.5), 2)])
+    y = r.y0 + (25 if len(rg_n) <= 1 else 22)
+    for i, linea in enumerate(rg_n):
+        escribir(page, NEGRITA, x_izq, y + i * tam_n * 1.1, linea, tam_n)
+    ultimo = y + max(0, len(rg_n) - 1) * tam_n * 1.1
+
+    # Detalle: debajo del nombre; 2 renglones solo si el nombre ocupó uno
+    if len(rg_n) <= 1:
+        fases = [(_rango(7.5, 6), 1), (_rango(6.5, 5.5), 2)]
+    else:
+        fases = [(_rango(7.5, 5.5), 1)]
+    rg_d, tam_d = _ajuste(NORMAL, p["detalle"], ancho_izq, fases)
+    for i, linea in enumerate(rg_d):
+        escribir(page, NORMAL, x_izq, ultimo + 8.5 + i * tam_d * 1.15, linea, tam_d)
+
+    # Código (izquierda) y medida (a la derecha de la zona de textos), con la misma letra
+    codigo, medida = _texto(p, "codigo"), _texto(p, "medida")
+    wc, wm = medir(NORMAL, codigo, 8), medir(NORMAL, medida, 8)
+    tam_f = 8 if wc + wm + 6 <= ancho_izq else max(5.5, 8 * (ancho_izq - 6) / (wc + wm))
+    codigo, tam_c = _una_linea(NORMAL, codigo, ancho_izq * 0.6, tam_f, tam_f)
+    escribir(page, NORMAL, x_izq, base_inferior, codigo, tam_c)
+    medida, tam_m = _una_linea(NORMAL, medida, max(ancho_izq - medir(NORMAL, codigo, tam_c) - 6, 20), tam_f, tam_f)
+    escribir(page, NORMAL, x_izq + ancho_izq - medir(NORMAL, medida, tam_m), base_inferior, medida, tam_m)
+
+    # Precio: a la derecha, con los centavos pegados al número
+    texto, c = _precio_texto(p)
+    tam = TAM_PRECIO
+    while tam > 9 and medir(NEGRITA, texto, tam) + 1.5 + medir(NEGRITA, c, tam * 0.5) > ancho_precio + 0.5:
+        tam -= 0.5
+    base = r.y1 - 11
+    x_cent = r.x1 - pad - medir(NEGRITA, c, tam * 0.5)
+    escribir(page, NEGRITA, x_cent, base - 0.42 * tam, c, tam * 0.5)
+    escribir(page, NEGRITA, x_cent - 1.5 - medir(NEGRITA, texto, tam), base, texto, tam)
+
+
+def _hojas_de_tiras(productos):
+    """Tiras de 2 cm de alto y del ancho de su información, una tras otra en hojas carta verticales."""
+    W, H = 612, 792
+    util = W - 2 * MARGEN_HOJA
+    filas = int((H - 2 * MARGEN_HOJA) // ALTO_TIRA)
+    y0 = (H - filas * ALTO_TIRA) / 2
+    plantilla = pymupdf.open(PLANTILLA)
+    salida = pymupdf.open()
+    hoja, x, fila = None, 0.0, 0
+    for p in productos:
+        w = min(ancho_de_tira(p), util)
+        if hoja is None:
+            hoja, x, fila = salida.new_page(width=W, height=H), 0.0, 0
+        elif x + w > util + 0.01:            # no cabe en este renglón: baja al siguiente
+            x, fila = 0.0, fila + 1
+            if fila >= filas:
+                hoja, fila = salida.new_page(width=W, height=H), 0
+        r = pymupdf.Rect(MARGEN_HOJA + x, y0 + fila * ALTO_TIRA, MARGEN_HOJA + x + w, y0 + (fila + 1) * ALTO_TIRA)
+        _dibujar_tira(hoja, plantilla, r, p)
+        x += w
+    return salida
 
 
 # etiquetas por hoja -> (columnas, filas, hoja horizontal, aire alrededor de cada etiqueta en puntos)

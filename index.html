@@ -53,7 +53,9 @@
   .cab { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
   .cab h2 { margin:0; }
   .cab .acc { display:flex; gap:8px; flex-wrap:wrap; }
-  .plantilla { display:flex; gap:6px; }
+  .plantilla { display:flex; gap:6px; flex-wrap:wrap; }
+  .ancho-tira { display:flex; align-items:center; gap:8px; flex-basis:100%; font-size:13px; color:var(--suave); }
+  .ancho-tira input[type=text] { width:70px; padding:8px 10px; }
   label.opcion {
     display:flex; align-items:center; gap:6px; margin:0; padding:9px 12px; cursor:pointer;
     font-size:13px; font-weight:500; color:var(--suave); background:#2b2b2b;
@@ -247,6 +249,10 @@
             <label class="opcion"><input type="radio" name="plantilla" value="4"> 4 por hoja</label>
             <label class="opcion"><input type="radio" name="plantilla" value="6"> 6 por hoja</label>
             <label class="opcion"><input type="radio" name="plantilla" value="8"> 8 por hoja</label>
+            <label class="opcion"><input type="radio" name="plantilla" value="tira"> Tira de 2 cm</label>
+          </div>
+          <div class="ancho-tira" id="notaTira" hidden>
+            Cada tira mide 2 cm de alto y de ancho lo que ocupe su información. Se acomodan una tras otra para aprovechar la hoja.
           </div>
           <button class="primary" id="generar" disabled>Generar PDF de esta lista</button>
           <button class="danger" id="limpiar" disabled>Vaciar lista</button>
@@ -891,8 +897,13 @@ try {
   const r = g && document.querySelector(`input[name="plantilla"][value="${g}"]`);
   if (r) r.checked = true;
 } catch (e) {}
+
+// Tira de 2 cm de alto: cada una mide de ancho lo que ocupe su información (lo calcula el servidor)
+function mostrarTira() { $("notaTira").hidden = plantillaElegida() !== "tira"; }
+mostrarTira();
+
 document.querySelectorAll('input[name="plantilla"]').forEach(r =>
-  r.addEventListener("change", () => { try { localStorage.setItem(PLANTILLA, plantillaElegida()); } catch (e) {} }));
+  r.addEventListener("change", () => { try { localStorage.setItem(PLANTILLA, plantillaElegida()); } catch (e) {} mostrarTira(); }));
 
 $("generar").onclick = async () => {
   const l = activa();
@@ -906,7 +917,7 @@ $("generar").onclick = async () => {
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     const archivo = (titulo(l).replace(/\//g, "-").replace(/[^\w\-. ()]+/g, "_").trim() || "etiquetas")
-      + (por === "2" ? "" : ` (${por} por hoja)`);
+      + (por === "2" ? "" : por === "tira" ? " (tiras 2 cm)" : ` (${por} por hoja)`);
     const a = document.createElement("a");
     a.href = url; a.download = archivo + ".pdf"; a.click();
     window.open(url, "_blank");
