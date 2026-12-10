@@ -250,6 +250,7 @@
             <label class="opcion"><input type="radio" name="plantilla" value="6"> 6 por hoja</label>
             <label class="opcion"><input type="radio" name="plantilla" value="8"> 8 por hoja</label>
             <label class="opcion"><input type="radio" name="plantilla" value="tira"> Tira de 2 cm</label>
+            <label class="opcion"><input type="radio" name="plantilla" value="grande"> Etiqueta 8.5 x 11.5 cm</label>
           </div>
           <div class="ancho-tira" id="notaTira" hidden>
             Cada tira mide 2 cm de alto y de ancho lo que ocupe su información. Se acomodan una tras otra para aprovechar la hoja.
@@ -917,7 +918,7 @@ $("generar").onclick = async () => {
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     const archivo = (titulo(l).replace(/\//g, "-").replace(/[^\w\-. ()]+/g, "_").trim() || "etiquetas")
-      + (por === "2" ? "" : por === "tira" ? " (tiras 2 cm)" : ` (${por} por hoja)`);
+      + (por === "2" ? "" : por === "tira" ? " (tiras 2 cm)" : por === "grande" ? " (8.5 x 11.5 cm)" : ` (${por} por hoja)`);
     const a = document.createElement("a");
     a.href = url; a.download = archivo + ".pdf"; a.click();
     window.open(url, "_blank");
