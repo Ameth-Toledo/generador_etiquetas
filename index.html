@@ -8,6 +8,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icono-192.png">
 <meta name="theme-color" content="#191919">
+<script>try { if (localStorage.getItem("etiquetas_tema") === "claro") document.documentElement.dataset.tema = "claro"; } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
@@ -16,7 +17,16 @@
   :root {
     --bg:#191919; --lateral:#141414; --card:#222222; --campo:#1d1d1d; --borde:#383838;
     --texto:#f1f1f1; --suave:#a3a3a3; --acento:#4f7cff; --peligro:#ff6b6b;
+    --hover:#222; --boton:#2b2b2b; --boton-hover:#343434; --activo:#2c3550; --resaltado:#4a4526;
+    --editado:#1f3a29; --placeholder:#6a6a6a; --acento-hover:#6a90ff; --texto-peligro:#2a0d0d; --peligro-hover:#ff8585;
     color-scheme: dark;
+  }
+  html[data-tema="claro"] {
+    --bg:#f4f5f7; --lateral:#ffffff; --card:#ffffff; --campo:#ffffff; --borde:#d5d9e0;
+    --texto:#1c1f26; --suave:#5f6673; --acento:#2f5fe0; --peligro:#c93434;
+    --hover:#eef0f4; --boton:#f0f2f5; --boton-hover:#e4e7ec; --activo:#dfe8ff; --resaltado:#fff1bd;
+    --editado:#dcf3e1; --placeholder:#9aa1ad; --acento-hover:#4673ec; --texto-peligro:#ffffff; --peligro-hover:#dd4a4a;
+    color-scheme: light;
   }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
@@ -38,8 +48,8 @@
     display:flex; justify-content:space-between; gap:8px; width:100%; text-align:left;
     background:transparent; border:1px solid transparent; padding:9px 10px; font-size:13px;
   }
-  button.item:hover { background:#222; }
-  button.item.activa, button.item.activa:hover { background:#2c3550; border-color:var(--acento); }
+  button.item:hover { background:var(--hover); }
+  button.item.activa, button.item.activa:hover { background:var(--activo); border-color:var(--acento); }
   .item .t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .item .n { color:var(--suave); flex:none; }
   .pie { border-top:1px solid var(--borde); padding-top:10px; display:flex; flex-direction:column; gap:8px; }
@@ -58,21 +68,27 @@
   .ancho-tira input[type=text] { width:70px; padding:8px 10px; }
   label.opcion {
     display:flex; align-items:center; gap:6px; margin:0; padding:9px 12px; cursor:pointer;
-    font-size:13px; font-weight:500; color:var(--suave); background:#2b2b2b;
+    font-size:13px; font-weight:500; color:var(--suave); background:var(--boton);
     border:1px solid var(--borde); border-radius:10px; white-space:nowrap;
   }
-  label.opcion:has(input:checked) { color:var(--texto); border-color:var(--acento); background:#2c3550; }
+  label.opcion:has(input:checked) { color:var(--texto); border-color:var(--acento); background:var(--activo); }
   label.opcion input { accent-color:var(--acento); margin:0; }
   .busq { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:10px 0 4px; }
   .busq input[type=text] { flex:1; min-width:220px; }
-  tr.resaltada td { background:#2f3a24; }
+  tr.editada td { background:var(--editado); }
+  tr.resaltada td { background:var(--resaltado); }
+  tr.editando td { background:var(--activo); }
+  th.sel, td.sel { width:30px; text-align:center; }
+  .sel input { width:17px; height:17px; accent-color:var(--acento); cursor:pointer; vertical-align:middle; }
+  .barra-sel { display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--suave); margin-top:6px; }
+  .barra-sel button { font-size:12px; padding:6px 10px; }
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.62); display:grid; place-items:center; z-index:50; padding:16px; }
   .modal-caja { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:20px; width:min(94vw, 460px); }
   .modal-caja h3 { margin:0 0 8px; font-size:17px; font-weight:600; }
   .modal-caja p { margin:0 0 14px; font-size:14px; color:var(--suave); white-space:pre-line; line-height:1.5; }
   .modal-caja .row { justify-content:flex-end; margin-top:12px; }
-  button.peligro-solido { background:var(--peligro); border-color:var(--peligro); color:#2a0d0d; font-weight:600; }
-  button.peligro-solido:hover:not(:disabled) { background:#ff8585; }
+  button.peligro-solido { background:var(--peligro); border-color:var(--peligro); color:var(--texto-peligro); font-weight:600; }
+  button.peligro-solido:hover:not(:disabled) { background:var(--peligro-hover); }
   .tabla { max-height:calc(100vh - 260px); overflow:auto; margin-top:8px; }
   .tabla th { position:sticky; top:0; background:var(--card); z-index:1; }
   .res { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; padding:10px 0; border-bottom:1px solid var(--borde); }
@@ -92,16 +108,16 @@
     width:100%; padding:11px 12px; font-size:15px; font-family:inherit; color:var(--texto);
     background:var(--campo); border:1px solid var(--borde); border-radius:10px;
   }
-  input::placeholder { color:#6a6a6a; }
+  input::placeholder { color:var(--placeholder); }
   input:focus, select:focus { outline:2px solid var(--acento); border-color:var(--acento); }
   .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
   button {
     font-family:inherit; font-size:14px; padding:10px 16px; border-radius:10px;
-    border:1px solid var(--borde); background:#2b2b2b; color:var(--texto); cursor:pointer;
+    border:1px solid var(--borde); background:var(--boton); color:var(--texto); cursor:pointer;
   }
-  button:hover:not(:disabled) { background:#343434; }
+  button:hover:not(:disabled) { background:var(--boton-hover); }
   button.primary { background:var(--acento); border-color:var(--acento); color:#fff; font-weight:600; }
-  button.primary:hover:not(:disabled) { background:#6a90ff; }
+  button.primary:hover:not(:disabled) { background:var(--acento-hover); }
   button.danger { color:var(--peligro); }
   button:disabled { opacity:.45; cursor:not-allowed; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
@@ -152,6 +168,7 @@
     <div class="pie">
       <div class="msg" id="sesion" style="margin:0" hidden></div>
       <div class="msg" id="nube" style="margin:0">Conectando...</div>
+      <button id="tema">Modo claro</button>
       <button id="respaldar">Descargar respaldo</button>
       <button id="restaurar">Restaurar respaldo</button>
       <input type="file" id="archivo" accept=".json" hidden>
@@ -270,6 +287,11 @@
         <span class="nota" id="conteoFiltro" style="margin:0"></span>
       </div>
       <div class="msg" id="estado" style="margin:0 0 4px"></div>
+      <div class="barra-sel" id="barraSel" hidden>
+        <span id="textoSel"></span>
+        <button id="quitarSel" hidden>Quitar selección</button>
+        <button id="quitarMarcas" hidden>Quitar marcas verdes</button>
+      </div>
       <div id="lista"></div>
     </div>
     </div>
@@ -304,6 +326,8 @@ let nube = false;
 let editIdx = null;
 let copiaActiva = null;   // lista para la que se pintaron los resultados de "copiar"
 let resultadosCopia = [];
+const seleccion = new Set();   // productos marcados para imprimir (de la lista abierta)
+let seleccionDe = null;        // id de la lista a la que pertenece la selección
 let resaltar = null;      // número del producto que se resalta unos segundos tras "Ver en su lista"
 
 function nuevoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -478,6 +502,10 @@ function pintar() {
   $("agregar").textContent = editIdx === null ? "Agregar a esta lista" : "Guardar cambios";
   $("cancelarEdicion").hidden = editIdx === null;
   if (copiaActiva !== l.id) { copiaActiva = l.id; $("msgCopia").textContent = ""; pintarCopia(); }
+  if (seleccionDe !== l.id) { seleccion.clear(); seleccionDe = l.id; }
+  const presentes = new Set(l.productos);
+  seleccion.forEach(p => { if (!presentes.has(p)) seleccion.delete(p); });
+  pintarSeleccion();
   const t = normal($("filtro").value);
   if (t && $("enTodas").checked) return pintarGlobal(t);   // buscar en todas las listas
   if (!l.productos.length) {
@@ -490,15 +518,51 @@ function pintar() {
   $("conteoFiltro").textContent = t ? `${visibles.length} de ${l.productos.length}` : "";
   if (!visibles.length) { $("lista").innerHTML = '<div class="vacio">Ningún producto de esta lista coincide con la búsqueda.</div>'; return; }
   const filas = visibles.map(({ p, i }) => `
-    <tr data-fila="${i}" class="${i === resaltar ? "resaltada" : ""}" ${i === editIdx ? 'style="background:#2c3550"' : ""}>
+    <tr data-fila="${i}" class="${i === editIdx ? "editando" : i === resaltar ? "resaltada" : p.editado ? "editada" : ""}">
+      <td class="sel"><input type="checkbox" data-sel="${i}" ${seleccion.has(p) ? "checked" : ""} aria-label="Seleccionar para imprimir"></td>
       <td>${i + 1}</td><td>${esc(p.nombre)}</td><td>${esc(p.detalle)}</td>
       <td>${esc(p.codigo)}</td><td>${esc(p.medida)}</td>
       <td class="num">${esc(formatoPrecio(p.precio))}</td>
       <td style="white-space:nowrap"><button data-editar="${i}">Editar</button> <button class="danger" data-borrar="${i}">Quitar</button></td>
     </tr>`).join("");
   $("lista").innerHTML = `<div class="tabla"><table>
-    <tr><th>#</th><th>Nombre</th><th>Detalle</th><th>Código</th><th>Medida</th><th>Precio</th><th></th></tr>${filas}</table></div>`;
+    <tr><th class="sel"><input type="checkbox" id="selTodos" title="Seleccionar todos los que se ven" aria-label="Seleccionar todos"></th><th>#</th><th>Nombre</th><th>Detalle</th><th>Código</th><th>Medida</th><th>Precio</th><th></th></tr>${filas}</table></div>`;
+  pintarSeleccion();
 }
+
+// Texto del botón, contador de seleccionados y casilla de "todos" (sin volver a pintar la tabla)
+function pintarSeleccion() {
+  const l = activa(), n = seleccion.size, marcados = l.productos.filter(p => p.editado).length;
+  $("generar").textContent = n ? `Generar PDF de ${n} seleccionado${n === 1 ? "" : "s"}` : "Generar PDF de esta lista";
+  $("barraSel").hidden = !n && !marcados;
+  $("textoSel").textContent = [n ? `${n} seleccionado${n === 1 ? "" : "s"} para imprimir` : "",
+                               marcados ? `${marcados} modificado${marcados === 1 ? "" : "s"} (en verde)` : ""].filter(Boolean).join(" · ");
+  $("quitarSel").hidden = !n;
+  $("quitarMarcas").hidden = !marcados;
+  const todos = $("selTodos");
+  if (!todos) return;
+  const casillas = [...document.querySelectorAll("#lista [data-sel]")];
+  const si = casillas.filter(c => c.checked).length;
+  todos.checked = si > 0 && si === casillas.length;
+  todos.indeterminate = si > 0 && si < casillas.length;
+}
+
+$("lista").onchange = e => {
+  const l = activa();
+  const marcar = (casilla, si) => {
+    const p = l.productos[+casilla.dataset.sel];
+    casilla.checked = si;
+    if (si) seleccion.add(p); else seleccion.delete(p);
+  };
+  if (e.target.id === "selTodos") { const si = e.target.checked; document.querySelectorAll("#lista [data-sel]").forEach(c => marcar(c, si)); }
+  else if (e.target.dataset.sel !== undefined) marcar(e.target, e.target.checked);
+  pintarSeleccion();
+};
+$("quitarSel").onclick = () => { seleccion.clear(); pintar(); };
+$("quitarMarcas").onclick = () => { const l = activa(); l.productos.forEach(p => delete p.editado); pintar(); guardar(l); };
+
+// Copia de un producto sin la marca de "modificado" (para otras listas)
+function sinMarca(p) { const { editado, ...resto } = p; return resto; }
 
 // Resultados de buscar en TODAS las listas
 function pintarGlobal(t) {
@@ -506,7 +570,7 @@ function pintarGlobal(t) {
   $("conteoFiltro").textContent = res.length >= 200 ? "200 o más resultados (afina la búsqueda)" : `${res.length} resultado(s) en todas las listas`;
   if (!res.length) { $("lista").innerHTML = '<div class="vacio">No hay productos que coincidan en ninguna lista.</div>'; return; }
   const filas = res.map(r => `
-    <tr>
+    <tr class="${r.p.editado ? "editada" : ""}">
       <td>${esc(titulo(r.lista))}</td><td>${esc(r.p.nombre)}</td><td>${esc(r.p.detalle)}</td>
       <td>${esc(r.p.codigo)}</td><td>${esc(r.p.medida)}</td>
       <td class="num">${esc(formatoPrecio(r.p.precio))}</td>
@@ -591,7 +655,12 @@ $("agregar").onclick = () => {
   if (isNaN(num)) { $("error").textContent = "El precio no es válido (ej. 6819.18)."; return $("precio").focus(); }
   if ($("mayus").checked) ["nombre", "detalle", "medida"].forEach(c => p[c] = p[c].toUpperCase());
   const l = activa();
-  if (editIdx !== null && l.productos[editIdx]) l.productos[editIdx] = p;
+  if (editIdx !== null && l.productos[editIdx]) {
+    const antes = l.productos[editIdx];
+    if (antes.editado || campos.some(c => String(antes[c] ?? "") !== p[c])) p.editado = true;
+    if (seleccion.delete(antes)) seleccion.add(p);
+    l.productos[editIdx] = p;
+  }
   else {
     if (l.productos.length >= MAX_LISTA) { $("error").textContent = `Una lista admite hasta ${MAX_LISTA} productos. Crea otra lista.`; return; }
     l.productos.push(p);
@@ -849,7 +918,7 @@ $("catResultados").onclick = e => {
   const cant = Math.max(1, Math.min(99, parseInt(b.closest("tr").querySelector(".cant").value, 10) || 1));
   const l = activa();
   if (l.productos.length + cant > MAX_LISTA) { $("catEstado").textContent = `Una lista admite hasta ${MAX_LISTA} productos.`; return; }
-  for (let i = 0; i < cant; i++) l.productos.push({ ...p });
+  for (let i = 0; i < cant; i++) l.productos.push(sinMarca(p));
   pintar(); guardar(l); pintarCatalogo();
   $("catEstado").textContent = `Se agregó ${cant === 1 ? "1 copia" : cant + " copias"} de ${p.codigo || p.nombre} a "${titulo(l)}".`;
 };
@@ -890,6 +959,24 @@ async function eliminarDelCatalogo(k) {
   $("catEstado").textContent = `Eliminado: ${p.nombre}. Se quitó de ${afectadas.length} lista(s) y del catálogo.`;
   for (const l of afectadas) await guardar(l);
 }
+
+// ---------- Modo claro / oscuro ----------
+// Iconos de Lucide (https://lucide.dev), pegados como SVG para no cargar ninguna librería
+const icono = trazos => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:7px">${trazos}</svg>`;
+const SOL = icono('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>');
+const LUNA = icono('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>');
+function pintarTema() {
+  const claro = document.documentElement.dataset.tema === "claro";
+  $("tema").innerHTML = claro ? LUNA + "Modo oscuro" : SOL + "Modo claro";
+  document.querySelector('meta[name="theme-color"]').content = claro ? "#f4f5f7" : "#191919";
+}
+$("tema").onclick = () => {
+  const claro = document.documentElement.dataset.tema !== "claro";
+  document.documentElement.dataset.tema = claro ? "claro" : "";
+  try { localStorage.setItem("etiquetas_tema", claro ? "claro" : "oscuro"); } catch (e) {}
+  pintarTema();
+};
+pintarTema();
 
 // ---------- PDF ----------
 const PLANTILLA = "etiquetas_plantilla";
@@ -943,10 +1030,11 @@ function pedidoPDF() {
 $("generar").onclick = async () => {
   const l = activa();
   const { valor: por, sufijo } = pedidoPDF();
+  const productos = seleccion.size ? l.productos.filter(p => seleccion.has(p)) : l.productos;
   $("estado").textContent = "Generando PDF...";
   $("generar").disabled = true;
   try {
-    const r = await fetch("/generar?plantilla=" + por, {method: "POST", headers: JSON_H, body: JSON.stringify(l.productos)});
+    const r = await fetch("/generar?plantilla=" + por, {method: "POST", headers: JSON_H, body: JSON.stringify(productos)});
     if (r.status === 401) { location.href = "/login"; return; }
     if (!r.ok) throw new Error((await r.json()).error || "Error al generar");
     const blob = await r.blob();
@@ -956,7 +1044,7 @@ $("generar").onclick = async () => {
     const a = document.createElement("a");
     a.href = url; a.download = archivo + ".pdf"; a.click();
     window.open(url, "_blank");
-    $("estado").textContent = `Listo: ${archivo}.pdf descargado.`;
+    $("estado").textContent = `Listo: ${archivo}.pdf descargado (${productos.length} producto${productos.length === 1 ? "" : "s"}).`;
   } catch (err) {
     $("estado").textContent = "Error: " + err.message;
   }
@@ -1196,7 +1284,7 @@ $("resultados").onclick = e => {
     $("msgCopia").textContent = `Una lista admite hasta ${MAX_LISTA} productos.`;
     return;
   }
-  for (let k = 0; k < cant; k++) l.productos.push({ ...r.producto });
+  for (let k = 0; k < cant; k++) l.productos.push(sinMarca(r.producto));
   pintar(); guardar(l);
   $("msgCopia").textContent = `Se copió ${cant === 1 ? "1 vez" : cant + " veces"}: ${r.producto.codigo || r.producto.nombre}.`;
 };

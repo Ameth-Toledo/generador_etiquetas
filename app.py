@@ -72,7 +72,9 @@ def limpiar_lista(d, id_):
         "fecha": str(d.get("fecha", ""))[:20],
         "nombre": str(d.get("nombre", ""))[:80],
         "creada": int(d.get("creada") or 0),
-        "productos": [{k: str(p.get(k, ""))[:120] for k in CAMPOS} for p in d["productos"]],
+        # "editado" marca en verde los productos modificados dentro de la lista
+        "productos": [{**{k: str(p.get(k, ""))[:120] for k in CAMPOS},
+                       **({"editado": True} if p.get("editado") else {})} for p in d["productos"]],
     }
 
 
@@ -165,7 +167,11 @@ input{width:100%;padding:11px 12px;font-size:15px;font-family:inherit;color:#f1f
 input:focus{outline:2px solid #4f7cff}
 button{margin-top:16px;width:100%;padding:11px;font-size:15px;font-family:inherit;font-weight:600;color:#fff;background:#4f7cff;border:0;border-radius:10px;cursor:pointer}
 p{color:#ff6b6b;font-size:13px;margin:12px 0 0}
-</style></head><body><form method="post">
+html[data-tema=claro] body{background:#f4f5f7;color:#1c1f26;color-scheme:light}
+html[data-tema=claro] form{background:#fff;border-color:#d5d9e0}
+html[data-tema=claro] input{background:#fff;color:#1c1f26;border-color:#d5d9e0}
+html[data-tema=claro] label,html[data-tema=claro] .by{color:#5f6673}
+</style><script>try{if(localStorage.getItem("etiquetas_tema")==="claro")document.documentElement.dataset.tema="claro"}catch(e){}</script></head><body><form method="post">
 <img src="/logo-etiquetas.png" alt="" onerror="this.remove()">
 <h1>Generador de etiquetas</h1>
 <div class="by">by <a href="https://www.amethdev.com/" target="_blank" rel="noopener noreferrer">Ameth Toledo</a></div>
