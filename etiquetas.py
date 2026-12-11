@@ -141,7 +141,9 @@ def construir_pdf(productos, por_hoja=2):
     por_hoja = "tira" -> tiras de 2 cm de alto y del ancho de su información (diseño propio, hoja carta vertical)
     por_hoja = "grande" -> etiquetas horizontales de 11.5 x 8.5 cm (diseño propio, 4 por hoja carta horizontal)
     por_hoja = 1  -> una etiqueta por hoja carta HORIZONTAL, agrandada a ~121 %
-    por_hoja = "1v" -> una etiqueta por hoja carta VERTICAL (diseño vertical propio, a toda la hoja)
+    por_hoja = "1v", "2v", "4v", "6v", "8v" -> etiquetas VERTICALES (diseño propio), ver VERTICALES
+    por_hoja = "grandev" -> etiquetas de 8.5 x 11.5 cm paradas, en hoja vertical
+    por_hoja = "tirah"   -> las tiras de 2 cm en hoja carta horizontal
     por_hoja = 2  -> plantilla original (2 etiquetas grandes por hoja carta, vertical)
     por_hoja = 4  -> las mismas etiquetas al ~64 %, 2 columnas x 2 filas en hoja carta HORIZONTAL
     por_hoja = 6  -> las mismas etiquetas al ~49 %, 2 columnas x 3 filas en hoja carta vertical
@@ -149,10 +151,12 @@ def construir_pdf(productos, por_hoja=2):
     """
     if por_hoja == "tira":
         doc = _hojas_de_tiras(productos)
-    elif por_hoja == "1v":
-        doc = _hojas_verticales(productos)
-    elif por_hoja == "grande":
-        doc = _hojas_grandes(productos)
+    elif por_hoja == "tirah":
+        doc = _hojas_de_tiras(productos, apaisada=True)
+    elif por_hoja in VERTICALES:
+        doc = _hojas_verticales(productos, *VERTICALES[por_hoja])
+    elif por_hoja in ("grande", "grandev"):
+        doc = _hojas_grandes(productos, vertical=por_hoja == "grandev")
     elif por_hoja in DISENOS:
         columnas, filas, horizontal, margen = DISENOS[por_hoja]
         # Una hoja de origen por etiqueta, usando siempre el diseño de la etiqueta de arriba
@@ -302,9 +306,10 @@ def _dibujar_tira(page, plantilla, r, p):
     escribir(page, NEGRITA, x_cent - 1.5 - medir(NEGRITA, texto, tam), base, texto, tam)
 
 
-def _hojas_de_tiras(productos):
-    """Tiras de 2 cm de alto y del ancho de su información, una tras otra en hojas carta verticales."""
-    W, H = 612, 792
+def _hojas_de_tiras(productos, apaisada=False):
+    """Tiras de 2 cm de alto y del ancho de su información, una tras otra en hojas carta
+    (verticales, o apaisadas si se pide)."""
+    W, H = (792, 612) if apaisada else (612, 792)
     util = W - 2 * MARGEN_HOJA
     filas = int((H - 2 * MARGEN_HOJA) // ALTO_TIRA)
     y0 = (H - filas * ALTO_TIRA) / 2
@@ -427,33 +432,53 @@ def _dibujar_grande(page, plantilla, r, p, m=APAISADA, guia=True):
     page.draw_line((lema.x1 + 3, y), (r.x1 - PAD_GRANDE, y), width=1.2)
 
 
-def _hojas_grandes(productos):
-    """Etiquetas de 11.5 x 8.5 cm, 4 por hoja carta horizontal, sin separación entre ellas."""
-    W, H = 792, 612
-    x0, y0 = (W - 2 * ANCHO_GRANDE) / 2, (H - 2 * ALTO_GRANDE) / 2
+def _hojas_grandes(productos, vertical=False):
+    """Etiquetas de 11.5 x 8.5 cm (hoja carta horizontal) o paradas de 8.5 x 11.5 cm (hoja vertical):
+    4 por hoja, sin separación entre ellas."""
+    W, H = (612, 792) if vertical else (792, 612)
+    ancho, alto = (ALTO_GRANDE, ANCHO_GRANDE) if vertical else (ANCHO_GRANDE, ALTO_GRANDE)
+    medidas = VERTICAL if vertical else APAISADA
+    x0, y0 = (W - 2 * ancho) / 2, (H - 2 * alto) / 2
     plantilla = pymupdf.open(PLANTILLA)
     salida = pymupdf.open()
     for k, p in enumerate(productos):
         if k % 4 == 0:
             hoja = salida.new_page(width=W, height=H)
         fila, col = divmod(k % 4, 2)
-        x, y = x0 + col * ANCHO_GRANDE, y0 + fila * ALTO_GRANDE
-        _dibujar_grande(hoja, plantilla, pymupdf.Rect(x, y, x + ANCHO_GRANDE, y + ALTO_GRANDE), p)
+        x, y = x0 + col * ancho, y0 + fila * alto
+        _dibujar_grande(hoja, plantilla, pymupdf.Rect(x, y, x + ancho, y + alto), p, medidas)
     return salida
 
 
-def _hojas_verticales(productos):
-    """Una etiqueta vertical por hoja carta vertical: se dibuja chica y se agranda (son vectores)."""
-    ancho, alto = 8.5 * CM, 11.5 * CM
+# formato vertical -> (columnas, filas, hoja horizontal, aire alrededor de cada etiqueta en puntos)
+VERTICALES = {
+    "1v": (1, 1, False, 24),
+    "2v": (2, 1, True, 12),
+    "4v": (2, 2, False, 8),
+    "6v": (3, 2, True, 6),
+    "8v": (4, 2, True, 5),
+}
+
+
+def _hojas_verticales(productos, columnas, filas, horizontal, margen):
+    """Etiquetas verticales en cuadrícula: cada una se dibuja chica y se ajusta a su hueco (son vectores)."""
+    ancho, alto = ALTO_GRANDE, ANCHO_GRANDE      # 8.5 x 11.5 cm
+    por_pagina = columnas * filas
     plantilla = pymupdf.open(PLANTILLA)
     origen = pymupdf.open()
     for p in productos:
         pg = origen.new_page(width=ancho, height=alto)
-        _dibujar_grande(pg, plantilla, pg.rect, p, VERTICAL, guia=False)
+        _dibujar_grande(pg, plantilla, pg.rect, p, VERTICAL, guia=por_pagina > 1)
+    W, H = (792, 612) if horizontal else (612, 792)
+    cw, ch = W / columnas, H / filas
     salida = pymupdf.open()
     for k in range(len(productos)):
-        hoja = salida.new_page(width=612, height=792)
-        hoja.show_pdf_page(hoja.rect + (24, 24, -24, -24), origen, k)
+        if k % por_pagina == 0:
+            hoja = salida.new_page(width=W, height=H)
+        fila, col = divmod(k % por_pagina, columnas)
+        destino = pymupdf.Rect(col * cw + margen, fila * ch + margen,
+                               (col + 1) * cw - margen, (fila + 1) * ch - margen)
+        hoja.show_pdf_page(destino, origen, k)
     return salida
 
 
