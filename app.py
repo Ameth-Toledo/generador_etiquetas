@@ -150,7 +150,7 @@ def limpiar_fallos():
 PUBLICAS = ("/login", "/ping", "/logo-etiquetas.png", "/manifest.webmanifest", "/sw.js",
             "/icono-192.png", "/icono-512.png")
 
-LOGIN = """<!doctype html><html lang="es"><head><meta charset="utf-8">
+LOGIN = """<!doctype html><html lang="es" data-tema="claro"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Entrar</title>
 <link rel="icon" type="image/png" href="/logo-etiquetas.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
@@ -171,7 +171,7 @@ html[data-tema=claro] body{background:#f4f5f7;color:#1c1f26;color-scheme:light}
 html[data-tema=claro] form{background:#fff;border-color:#d5d9e0}
 html[data-tema=claro] input{background:#fff;color:#1c1f26;border-color:#d5d9e0}
 html[data-tema=claro] label,html[data-tema=claro] .by{color:#5f6673}
-</style><script>try{if(localStorage.getItem("etiquetas_tema")==="claro")document.documentElement.dataset.tema="claro"}catch(e){}</script></head><body><form method="post">
+</style><script>try{if(localStorage.getItem("etiquetas_tema")==="oscuro")document.documentElement.dataset.tema=""}catch(e){}</script></head><body><form method="post">
 <img src="/logo-etiquetas.png" alt="" onerror="this.remove()">
 <h1>Generador de etiquetas</h1>
 <div class="by">by <a href="https://www.amethdev.com/" target="_blank" rel="noopener noreferrer">Ameth Toledo</a></div>
@@ -455,8 +455,8 @@ def manifiesto():
         "start_url": "/",
         "scope": "/",
         "display": "standalone",
-        "background_color": "#191919",
-        "theme_color": "#191919",
+        "background_color": "#f4f5f7",
+        "theme_color": "#f4f5f7",
         "icons": [
             {"src": "/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
             {"src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
