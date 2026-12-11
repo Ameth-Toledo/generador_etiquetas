@@ -252,6 +252,11 @@
             <label class="opcion"><input type="radio" name="plantilla" value="tira"> Tira de 2 cm</label>
             <label class="opcion"><input type="radio" name="plantilla" value="grande"> Etiqueta 8.5 x 11.5 cm</label>
           </div>
+          <div class="ancho-tira plantilla" id="orientaUna" hidden>
+            Orientación:
+            <label class="opcion"><input type="radio" name="orientacion" value="h" checked> Horizontal</label>
+            <label class="opcion"><input type="radio" name="orientacion" value="v"> Vertical</label>
+          </div>
           <div class="ancho-tira" id="notaTira" hidden>
             Cada tira mide 2 cm de alto y de ancho lo que ocupe su información. Se acomodan una tras otra para aprovechar la hoja.
           </div>
@@ -900,15 +905,26 @@ try {
 } catch (e) {}
 
 // Tira de 2 cm de alto: cada una mide de ancho lo que ocupe su información (lo calcula el servidor)
-function mostrarTira() { $("notaTira").hidden = plantillaElegida() !== "tira"; }
+function mostrarTira() {
+  $("notaTira").hidden = plantillaElegida() !== "tira";
+  $("orientaUna").hidden = plantillaElegida() !== "1";   // solo "1 por hoja" deja elegir orientación
+}
 mostrarTira();
+
+// Orientación de "1 por hoja" (también se recuerda)
+const ORIENTACION = "etiquetas_orientacion";
+function esVertical() { return document.querySelector('input[name="orientacion"]:checked').value === "v"; }
+try { if (localStorage.getItem(ORIENTACION) === "v") document.querySelector('input[name="orientacion"][value="v"]').checked = true; } catch (e) {}
+document.querySelectorAll('input[name="orientacion"]').forEach(r =>
+  r.addEventListener("change", () => { try { localStorage.setItem(ORIENTACION, esVertical() ? "v" : "h"); } catch (e) {} }));
 
 document.querySelectorAll('input[name="plantilla"]').forEach(r =>
   r.addEventListener("change", () => { try { localStorage.setItem(PLANTILLA, plantillaElegida()); } catch (e) {} mostrarTira(); }));
 
 $("generar").onclick = async () => {
   const l = activa();
-  const por = plantillaElegida();
+  let por = plantillaElegida();
+  if (por === "1" && esVertical()) por = "1v";
   $("estado").textContent = "Generando PDF...";
   $("generar").disabled = true;
   try {
@@ -918,7 +934,7 @@ $("generar").onclick = async () => {
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     const archivo = (titulo(l).replace(/\//g, "-").replace(/[^\w\-. ()]+/g, "_").trim() || "etiquetas")
-      + (por === "2" ? "" : por === "tira" ? " (tiras 2 cm)" : por === "grande" ? " (8.5 x 11.5 cm)" : ` (${por} por hoja)`);
+      + (por === "2" ? "" : por === "tira" ? " (tiras 2 cm)" : por === "grande" ? " (8.5 x 11.5 cm)" : por === "1v" ? " (1 por hoja vertical)" : ` (${por} por hoja)`);
     const a = document.createElement("a");
     a.href = url; a.download = archivo + ".pdf"; a.click();
     window.open(url, "_blank");

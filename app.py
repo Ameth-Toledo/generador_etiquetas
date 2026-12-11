@@ -515,7 +515,7 @@ def generar():
             etiquetas.separar_precio(prod["precio"])  # valida el precio
             limpios.append(prod)
         plantilla = request.args.get("plantilla")
-        if plantilla in ("tira", "grande"):
+        if plantilla in ("tira", "grande", "1v"):
             pdf = etiquetas.construir_pdf(limpios, plantilla)
         else:
             por_hoja = int(plantilla) if plantilla in ("1", "4", "6", "8") else 2

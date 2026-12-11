@@ -141,6 +141,7 @@ def construir_pdf(productos, por_hoja=2):
     por_hoja = "tira" -> tiras de 2 cm de alto y del ancho de su información (diseño propio, hoja carta vertical)
     por_hoja = "grande" -> etiquetas horizontales de 11.5 x 8.5 cm (diseño propio, 4 por hoja carta horizontal)
     por_hoja = 1  -> una etiqueta por hoja carta HORIZONTAL, agrandada a ~121 %
+    por_hoja = "1v" -> una etiqueta por hoja carta VERTICAL (diseño vertical propio, a toda la hoja)
     por_hoja = 2  -> plantilla original (2 etiquetas grandes por hoja carta, vertical)
     por_hoja = 4  -> las mismas etiquetas al ~64 %, 2 columnas x 2 filas en hoja carta HORIZONTAL
     por_hoja = 6  -> las mismas etiquetas al ~49 %, 2 columnas x 3 filas en hoja carta vertical
@@ -148,6 +149,8 @@ def construir_pdf(productos, por_hoja=2):
     """
     if por_hoja == "tira":
         doc = _hojas_de_tiras(productos)
+    elif por_hoja == "1v":
+        doc = _hojas_verticales(productos)
     elif por_hoja == "grande":
         doc = _hojas_grandes(productos)
     elif por_hoja in DISENOS:
@@ -333,6 +336,15 @@ CLIP_LOGO = (266.7, 22.3, 337.2, 41.8)           # logo dentro de PRECIOS_ALEXIS
 CLIP_LEMA = (225.5, 357.5, 391.0, 371.5)         # "¡El mayor surtido al menor precio!"
 
 
+# Alturas de cada zona (desde arriba de la etiqueta; "lema" se mide desde abajo)
+APAISADA = dict(logo=7, alto_logo=22.0, nombre=(33, 89), fases_nombre=[(_rango(22, 15), 2), (_rango(15, 12), 3)],
+                detalle=(89, 132), fases_detalle=[(_rango(13, 10), 2), (_rango(10, 9), 3), (_rango(9, 8), 4)],
+                codigo=147, precio=184, tam_precio=70, lema=20)
+VERTICAL = dict(logo=9, alto_logo=25.0, nombre=(42, 122), fases_nombre=[(_rango(22, 12), 3)],
+                detalle=(126, 190), fases_detalle=[(_rango(13, 8), 4)],
+                codigo=205, precio=247, tam_precio=74, lema=28)
+
+
 def _cortar_palabras(f, texto, ancho, tam):
     """Trocea las palabras que ni solas caben en un renglón, para que nada se salga."""
     trozos = []
@@ -361,16 +373,17 @@ def _bloque_centrado(page, f, texto, r, arriba, abajo, fases):
         escribir(page, f, r.x0 + (r.width - medir(f, linea, tam)) / 2, y + i * paso, linea, tam)
 
 
-def _dibujar_grande(page, plantilla, r, p):
-    """Dibuja una etiqueta de 11.5 x 8.5 cm dentro del rectángulo r."""
+def _dibujar_grande(page, plantilla, r, p, m=APAISADA, guia=True):
+    """Dibuja una etiqueta dentro del rectángulo r con las medidas m (APAISADA o VERTICAL)."""
     cx = r.x0 + r.width / 2
     ancho = r.width - 2 * PAD_GRANDE
-    page.draw_rect(r, color=(0.72, 0.72, 0.72), width=0.4)   # guía para cortar
+    if guia:
+        page.draw_rect(r, color=(0.72, 0.72, 0.72), width=0.4)   # guía para cortar
 
     # Banda superior: logo de la plantilla y barras negras a sus lados
-    alto_logo = 22.0
+    alto_logo = m["alto_logo"]
     esc = alto_logo / 19.5
-    logo = pymupdf.Rect(cx - 70.5 * esc / 2, r.y0 + 7, cx + 70.5 * esc / 2, r.y0 + 7 + alto_logo)
+    logo = pymupdf.Rect(cx - 70.5 * esc / 2, r.y0 + m["logo"], cx + 70.5 * esc / 2, r.y0 + m["logo"] + alto_logo)
     medio = logo.y0 + ((26.7 + 36.15) / 2 - 22.3) * esc    # misma altura que en la plantilla
     b0, b1 = medio - GROSOR_BARRA / 2, medio + GROSOR_BARRA / 2
     page.show_pdf_page(logo, plantilla, 0, clip=pymupdf.Rect(*CLIP_LOGO))
@@ -378,10 +391,8 @@ def _dibujar_grande(page, plantilla, r, p):
     page.draw_rect(pymupdf.Rect(logo.x1, b0, r.x1 - PAD_GRANDE, b1), color=None, fill=(0, 0, 0))
 
     # Nombre (hasta 3 renglones) y detalle (hasta 4)
-    _bloque_centrado(page, NEGRITA, p.get("nombre", ""), r, 33, 89,
-                     [(_rango(22, 15), 2), (_rango(15, 12), 3)])
-    _bloque_centrado(page, NORMAL, p.get("detalle", ""), r, 89, 132,
-                     [(_rango(13, 10), 2), (_rango(10, 9), 3), (_rango(9, 8), 4)])
+    _bloque_centrado(page, NEGRITA, p.get("nombre", ""), r, *m["nombre"], m["fases_nombre"])
+    _bloque_centrado(page, NORMAL, p.get("detalle", ""), r, *m["detalle"], m["fases_detalle"])
 
     # Código (izquierda) y medida (derecha). Si no caben juntos, se achican y al final se cortan
     codigo, medida = _texto(p, "codigo"), _texto(p, "medida")
@@ -393,7 +404,7 @@ def _dibujar_grande(page, plantilla, r, p):
     max_c = max(mitad, ancho - 10 - wm)
     codigo, tam_c = _una_linea(NORMAL, codigo, max_c, tam, tam)
     medida, tam_m = _una_linea(NORMAL, medida, ancho - 10 - min(wc, max_c, medir(NORMAL, codigo, tam)), tam, tam)
-    base = r.y0 + 147
+    base = r.y0 + m["codigo"]
     escribir(page, NORMAL, r.x0 + PAD_GRANDE, base, codigo, tam_c)
     escribir(page, NORMAL, r.x1 - PAD_GRANDE - medir(NORMAL, medida, tam_m), base, medida, tam_m)
 
@@ -401,15 +412,15 @@ def _dibujar_grande(page, plantilla, r, p):
     texto, c = _precio_texto(p)
     hueco = 1.5
     w1 = medir(NEGRITA, texto, 1) + medir(NEGRITA, c, 0.5)   # ancho por cada punto de tamaño
-    tam = min(70, (ancho - hueco) / w1)
+    tam = min(m["tam_precio"], (ancho - hueco) / w1)
     x = cx - (tam * w1 + hueco) / 2
-    base = r.y0 + 184 + tam * 0.36                           # centrado en su zona aunque se achique
+    base = r.y0 + m["precio"] + tam * 0.36                           # centrado en su zona aunque se achique
     escribir(page, NEGRITA, x, base, texto, tam)
     escribir(page, NEGRITA, x + medir(NEGRITA, texto, tam) + hueco, base - 0.36 * tam, c, tam * 0.5)
 
     # Pie: el lema de la plantilla con una línea a cada lado
     ancho_lema, alto_lema = 165.5 * 0.85, 14 * 0.85
-    lema = pymupdf.Rect(cx - ancho_lema / 2, r.y1 - 20, cx + ancho_lema / 2, r.y1 - 20 + alto_lema)
+    lema = pymupdf.Rect(cx - ancho_lema / 2, r.y1 - m["lema"], cx + ancho_lema / 2, r.y1 - m["lema"] + alto_lema)
     page.show_pdf_page(lema, plantilla, 0, clip=pymupdf.Rect(*CLIP_LEMA))
     y = lema.y0 + lema.height / 2 + 0.5
     page.draw_line((r.x0 + PAD_GRANDE, y), (lema.x0 - 3, y), width=1.2)
@@ -428,6 +439,21 @@ def _hojas_grandes(productos):
         fila, col = divmod(k % 4, 2)
         x, y = x0 + col * ANCHO_GRANDE, y0 + fila * ALTO_GRANDE
         _dibujar_grande(hoja, plantilla, pymupdf.Rect(x, y, x + ANCHO_GRANDE, y + ALTO_GRANDE), p)
+    return salida
+
+
+def _hojas_verticales(productos):
+    """Una etiqueta vertical por hoja carta vertical: se dibuja chica y se agranda (son vectores)."""
+    ancho, alto = 8.5 * CM, 11.5 * CM
+    plantilla = pymupdf.open(PLANTILLA)
+    origen = pymupdf.open()
+    for p in productos:
+        pg = origen.new_page(width=ancho, height=alto)
+        _dibujar_grande(pg, plantilla, pg.rect, p, VERTICAL, guia=False)
+    salida = pymupdf.open()
+    for k in range(len(productos)):
+        hoja = salida.new_page(width=612, height=792)
+        hoja.show_pdf_page(hoja.rect + (24, 24, -24, -24), origen, k)
     return salida
 
 
