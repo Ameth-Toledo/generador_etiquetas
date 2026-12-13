@@ -63,6 +63,21 @@ venv/bin/python -c "from src.core.security import hacer_clave; print(hacer_clave
 
 Si cambias `USUARIOS`, `APP_PASSWORD` o las credenciales de Redis sin definir `SECRET_KEY`, las sesiones abiertas dejan de ser válidas y hay que volver a entrar.
 
+### Asistente de documentos (Groq)
+
+| Variable | Qué hace |
+|---|---|
+| `GROQ_API_KEY` | Clave de la API de Groq. Sin ella, el asistente responde que no está configurado y el resto de la página funciona igual. |
+| `GROQ_MODEL` | Modelo a usar. Opcional; por defecto `llama-3.3-70b-versatile`. |
+
+La clave solo la lee el servidor y nunca se envía al navegador. Para probarlo en local:
+
+```bash
+GROQ_API_KEY=tu-clave venv/bin/python main.py
+```
+
+En Vercel se agrega en Settings, Environment Variables, y hay que volver a desplegar.
+
 ### Automática
 
 `VERCEL` la define Vercel. Con ella, la cookie de sesión se marca como segura (solo HTTPS).
@@ -74,6 +89,14 @@ Cada formato tiene orientación horizontal o vertical, y la página recuerda la 
 - 1, 2, 4, 6 y 8 etiquetas por hoja, a partir de la plantilla de Canva.
 - Etiqueta de 8.5 x 11.5 cm, 4 por hoja.
 - Tira de 2 cm de alto, del ancho de su información.
+
+## Asistente de documentos
+
+El botón Asistente de la barra lateral abre un chat que genera documentos. Si no se indica el formato, entrega un PDF; también puede entregar Excel (.xlsx), Word (.docx) y PowerPoint (.pptx).
+
+El modelo nunca devuelve código ni archivos: responde solo un JSON con el título y las secciones (subtítulos, texto, listas y tablas), y el servidor lo valida y lo convierte al archivo con su propio diseño. Los textos que empiezan con `=`, `+`, `-` o `@` se guardan como texto en Excel, no como fórmulas.
+
+Límites: 80 secciones, 100 elementos por lista, 12 columnas y 500 filas por tabla, y 20 mensajes cada 10 minutos por IP (el contador usa Redis; sin Redis no se aplica). El archivo se entrega en la misma respuesta del chat, porque Vercel no guarda archivos.
 
 ## Línea de comandos
 
@@ -96,6 +119,8 @@ src/
     listas/                 listas guardadas
     catalogo/               catálogo de productos
     etiquetas/              generación de los PDF
+    documentos/             PDF, Excel, Word y PowerPoint a partir de un JSON
+    chat/                   asistente con Groq que entrega esos documentos
     web/                    página, app instalable y ping
 ```
 

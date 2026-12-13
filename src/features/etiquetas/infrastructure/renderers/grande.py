@@ -2,7 +2,7 @@ import pymupdf
 
 from src.core.config import PLANTILLA
 from src.core.pdf.fuentes import NEGRITA, NORMAL
-from src.core.pdf.medidas import CM
+from src.core.pdf.medidas import CLIP_LOGO, CM
 from src.core.pdf.texto import ajuste, escribir, medir, rango, una_linea
 from src.core.producto import precio_texto, texto_de
 
@@ -10,7 +10,6 @@ ANCHO_GRANDE = 11.5 * CM
 ALTO_GRANDE = 8.5 * CM
 PAD_GRANDE = 10
 GROSOR_BARRA = 5.0
-CLIP_LOGO = (266.7, 22.3, 337.2, 41.8)
 CLIP_LEMA = (225.5, 357.5, 391.0, 371.5)
 
 

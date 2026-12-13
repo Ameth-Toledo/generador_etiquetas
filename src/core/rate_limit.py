@@ -34,3 +34,14 @@ def limpiar_fallos():
         redis("DEL", _clave_intentos())
     except Exception:
         pass
+
+
+def limite_excedido(nombre, maximo, ventana):
+    clave = f"etiquetas:{nombre}:{_ip()}"
+    try:
+        n = redis("INCR", clave)
+        if n == 1:
+            redis("EXPIRE", clave, ventana)
+        return n > maximo
+    except Exception:
+        return False

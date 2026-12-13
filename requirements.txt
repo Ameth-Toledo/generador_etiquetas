@@ -1,3 +1,6 @@
 flask
 pymupdf==1.28.2
 fonttools
+openpyxl
+python-docx
+python-pptx
