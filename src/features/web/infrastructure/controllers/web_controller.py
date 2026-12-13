@@ -7,7 +7,6 @@ from flask import Response, send_file
 
 from src.core.redis_client import redis
 from src.features.web.infrastructure.adapters.iconos import LOGO, _icono
-from src.features.web.infrastructure.pages.service_worker import SERVICE_WORKER
 
 PAGINAS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pages")
 
@@ -21,6 +20,7 @@ HTML = _leer("index.html")
 ESTILOS = _leer("styles.css")
 SCRIPT_APP = _leer("main.js")
 SCRIPT_TEMA = _leer("script.js")
+SERVICE_WORKER = _leer("sw.js")
 
 
 def inicio():
