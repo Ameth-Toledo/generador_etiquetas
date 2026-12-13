@@ -9,12 +9,38 @@ from src.core.redis_client import redis
 from src.features.web.infrastructure.adapters.iconos import LOGO, _icono
 from src.features.web.infrastructure.pages.service_worker import SERVICE_WORKER
 
-HTML = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pages", "index.html"),
-            encoding="utf-8").read()
+PAGINAS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pages")
+
+
+def _leer(nombre):
+    with open(os.path.join(PAGINAS, nombre), encoding="utf-8") as f:
+        return f.read()
+
+
+HTML = _leer("index.html")
+ESTILOS = _leer("styles.css")
+SCRIPT_APP = _leer("main.js")
+SCRIPT_TEMA = _leer("script.js")
 
 
 def inicio():
     return HTML
+
+
+def _archivo(texto, tipo):
+    return Response(texto, mimetype=tipo, headers={"Cache-Control": "no-cache"})
+
+
+def estilos():
+    return _archivo(ESTILOS, "text/css")
+
+
+def script_app():
+    return _archivo(SCRIPT_APP, "text/javascript")
+
+
+def script_tema():
+    return _archivo(SCRIPT_TEMA, "text/javascript")
 
 
 def ping():
