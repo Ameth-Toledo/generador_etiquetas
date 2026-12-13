@@ -1,4 +1,3 @@
-"""API de listas: GET /api/listas, PUT y DELETE /api/listas/<id>."""
 import re
 
 from flask import jsonify, request

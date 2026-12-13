@@ -1,10 +1,3 @@
-"""Línea de comandos.
-
-Usar:   python -m src.features.etiquetas.infrastructure.cli                  -> te pide los datos
-        python -m src.features.etiquetas.infrastructure.cli productos.csv    -> lee un CSV
-        (columnas: nombre,detalle,codigo,medida,precio)
-Deja el resultado en etiquetas.pdf, en la carpeta del proyecto.
-"""
 import csv
 import sys
 

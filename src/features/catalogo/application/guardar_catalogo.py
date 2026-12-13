@@ -8,7 +8,6 @@ class GuardarCatalogo:
         self.repositorio = repositorio
 
     def execute(self, lote):
-        """Agrega o actualiza productos (por su clave) en un solo comando. ValueError si alguno no es válido."""
         claves, valores = [], {}
         for p in lote:
             prod = limpiar_producto(p)

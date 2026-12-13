@@ -1,4 +1,3 @@
-"""Caso de uso: comprueba usuario y contraseña. Devuelve el nombre de quien entra, o None."""
 import hmac
 
 from src.core.config import PASSWORD

@@ -1,4 +1,3 @@
-"""Las etiquetas de la plantilla original, reducidas y acomodadas en cuadrícula (1, 4, 6 u 8 por hoja)."""
 import pymupdf
 
 from src.features.etiquetas.infrastructure.renderers.plantilla_dos import hojas_de_dos
@@ -12,8 +11,6 @@ DISENOS = {
 
 
 def cuadricula(doc2, n, columnas, filas, horizontal, margen):
-    """Toma las etiquetas ya llenas (una por hoja de origen) y las reduce para acomodarlas
-    en una cuadrícula de columnas x filas. Es el mismo diseño en vectores, solo más chico."""
     w0, h0 = doc2[0].rect.width, doc2[0].rect.height
     W, H = (h0, w0) if horizontal else (w0, h0)
     por_pagina = columnas * filas

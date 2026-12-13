@@ -1,4 +1,3 @@
-"""Reglas de los productos del catálogo."""
 import hashlib
 
 from src.core.producto import CAMPOS, separar_precio
@@ -8,7 +7,6 @@ def _norm(texto):
 
 
 def clave_producto(p):
-    """El código normalizado; si el producto no trae código, una huella de nombre+detalle+medida."""
     codigo = _norm(p.get("codigo"))
     if codigo:
         return codigo[:60]

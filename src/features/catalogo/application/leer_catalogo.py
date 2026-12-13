@@ -8,7 +8,6 @@ class LeerCatalogo:
         self.repositorio = repositorio
 
     def execute(self, cursor):
-        """Una página del catálogo (de ~1 MB como máximo). Devuelve (filas, cursor siguiente, total)."""
         filas, usados, total = [], 0, None
         if cursor == "0":
             total = self.repositorio.total()

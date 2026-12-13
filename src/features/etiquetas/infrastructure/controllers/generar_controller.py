@@ -1,4 +1,3 @@
-"""POST /generar?plantilla=...  Devuelve el PDF de las etiquetas."""
 import io
 
 from flask import jsonify, request, send_file

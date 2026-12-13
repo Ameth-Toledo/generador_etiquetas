@@ -1,4 +1,3 @@
-"""Reglas de una lista de productos."""
 from src.core.producto import CAMPOS
 
 

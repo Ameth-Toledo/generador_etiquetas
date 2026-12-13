@@ -1,4 +1,3 @@
-"""Tira de 2 cm de alto, del ancho de su información (diseño propio)."""
 import pymupdf
 
 from src.core.config import PLANTILLA
@@ -23,7 +22,6 @@ def _ancho_precio(p, tam=TAM_PRECIO):
 
 
 def ancho_de_tira(p):
-    """Ancho (en puntos) que necesita la información de un producto en su tira."""
     w_nombre = medir(NEGRITA, texto_de(p, "nombre"), 12)
     detalle = texto_de(p, "detalle")
     w_det = medir(NORMAL, detalle, 7.5) if detalle else 0
@@ -36,7 +34,6 @@ def ancho_de_tira(p):
 
 
 def dibujar_tira(page, plantilla, r, p):
-    """Dibuja una etiqueta de 2 cm de alto dentro del rectángulo r (su ancho ya se calculó)."""
     W = r.width
     page.draw_rect(r, color=(0.72, 0.72, 0.72), width=0.4)
 
@@ -89,8 +86,6 @@ def dibujar_tira(page, plantilla, r, p):
 
 
 def hojas_de_tiras(productos, apaisada=False):
-    """Tiras de 2 cm de alto y del ancho de su información, una tras otra en hojas carta
-    (verticales, o apaisadas si se pide)."""
     W, H = (792, 612) if apaisada else (612, 792)
     util = W - 2 * MARGEN_HOJA
     filas = int((H - 2 * MARGEN_HOJA) // ALTO_TIRA)

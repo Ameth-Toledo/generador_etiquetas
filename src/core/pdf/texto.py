@@ -1,4 +1,3 @@
-"""Medir, partir y escribir texto en una página, con el tamaño que mejor quepa."""
 from src.core.pdf.fuentes import NORMAL
 
 
@@ -18,7 +17,6 @@ def ajustar(f, texto, tam, max_ancho):
 
 
 def partir_renglones(texto, tam, ancho_max, f=None):
-    """Parte el texto en renglones por palabras, sin pasarse del ancho."""
     f = f or NORMAL
     renglones, actual = [], ""
     for palabra in texto.split():
@@ -42,8 +40,6 @@ def rango(mayor, menor, paso=0.5):
 
 
 def ajuste(f, texto, ancho, fases):
-    """Parte el texto en renglones. 'fases' = [(tamaños, máximo de renglones), ...]; se usa la primera
-    en la que cabe completo. Si no cabe en ninguna, se corta con '...'. Devuelve (renglones, tamaño)."""
     texto = " ".join(str(texto or "").split())
     if not texto:
         return [], fases[0][0][0]

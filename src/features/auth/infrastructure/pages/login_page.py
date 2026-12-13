@@ -1,4 +1,3 @@
-"""Pantalla de entrada."""
 from src.core.security import USUARIOS
 
 LOGIN = """<!doctype html><html lang="es" data-tema="claro"><head><meta charset="utf-8">

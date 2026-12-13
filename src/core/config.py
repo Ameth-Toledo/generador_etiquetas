@@ -1,4 +1,3 @@
-"""Configuración compartida: rutas de los archivos y variables de entorno."""
 import hashlib
 import os
 
@@ -9,7 +8,6 @@ SALIDA = os.path.join(RAIZ, "etiquetas.pdf")
 
 
 def _var(*nombres):
-    """Primera variable de entorno que exista (según el prefijo que elija Vercel)."""
     for n in nombres:
         if os.environ.get(n):
             return os.environ[n]

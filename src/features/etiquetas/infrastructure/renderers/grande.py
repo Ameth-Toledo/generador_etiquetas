@@ -1,4 +1,3 @@
-"""Etiqueta de 11.5 x 8.5 cm (o parada, de 8.5 x 11.5 cm), 4 por hoja, y las etiquetas verticales en cuadrícula."""
 import pymupdf
 
 from src.core.config import PLANTILLA
@@ -24,7 +23,6 @@ VERTICAL = dict(logo=9, alto_logo=25.0, nombre=(42, 122), fases_nombre=[(rango(2
 
 
 def _cortar_palabras(f, texto, ancho, tam):
-    """Trocea las palabras que ni solas caben en un renglón, para que nada se salga."""
     trozos = []
     for palabra in str(texto or "").split():
         while len(palabra) > 1 and medir(f, palabra, tam) > ancho:
@@ -38,7 +36,6 @@ def _cortar_palabras(f, texto, ancho, tam):
 
 
 def _bloque_centrado(page, f, texto, r, arriba, abajo, fases):
-    """Escribe un texto de varios renglones, centrado a lo ancho y a lo alto de su zona."""
     ancho = r.width - 2 * PAD_GRANDE
     texto = _cortar_palabras(f, texto, ancho, fases[-1][0][-1])
     rg, tam = ajuste(f, texto, ancho, fases)
@@ -51,7 +48,6 @@ def _bloque_centrado(page, f, texto, r, arriba, abajo, fases):
 
 
 def dibujar_grande(page, plantilla, r, p, m=APAISADA, guia=True):
-    """Dibuja una etiqueta dentro del rectángulo r con las medidas m (APAISADA o VERTICAL)."""
     cx = r.x0 + r.width / 2
     ancho = r.width - 2 * PAD_GRANDE
     if guia:
@@ -99,8 +95,6 @@ def dibujar_grande(page, plantilla, r, p, m=APAISADA, guia=True):
 
 
 def hojas_grandes(productos, vertical=False):
-    """Etiquetas de 11.5 x 8.5 cm (hoja carta horizontal) o paradas de 8.5 x 11.5 cm (hoja vertical):
-    4 por hoja, sin separación entre ellas."""
     W, H = (612, 792) if vertical else (792, 612)
     ancho, alto = (ALTO_GRANDE, ANCHO_GRANDE) if vertical else (ANCHO_GRANDE, ALTO_GRANDE)
     medidas = VERTICAL if vertical else APAISADA
@@ -126,7 +120,6 @@ VERTICALES = {
 
 
 def hojas_verticales(productos, columnas, filas, horizontal, margen):
-    """Etiquetas verticales en cuadrícula: cada una se dibuja chica y se ajusta a su hueco (son vectores)."""
     ancho, alto = ALTO_GRANDE, ANCHO_GRANDE
     por_pagina = columnas * filas
     plantilla = pymupdf.open(PLANTILLA)

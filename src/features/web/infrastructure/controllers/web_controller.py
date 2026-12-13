@@ -1,4 +1,3 @@
-"""La página, la app instalable (PWA) y el ping diario."""
 import json
 import os
 import time
@@ -44,7 +43,6 @@ def script_tema():
 
 
 def ping():
-    """Lo llama el Cron de Vercel cada día para que Upstash no archive la base."""
     try:
         redis("SET", "etiquetas:ultimo_ping", str(int(time.time())))
     except Exception:
@@ -84,7 +82,6 @@ def service_worker():
 
 
 def logo():
-    """Icono de la pestaña (src/core/assets/logo-etiquetas.png)."""
     if not os.path.exists(LOGO):
         return "", 404
     return send_file(LOGO, mimetype="image/png", max_age=86400)

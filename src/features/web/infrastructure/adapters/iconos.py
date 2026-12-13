@@ -1,4 +1,3 @@
-"""Iconos de la app instalable, dibujados con el logo."""
 import os
 from functools import lru_cache
 
@@ -11,8 +10,6 @@ LOGO = os.path.join(ASSETS, "logo-etiquetas.png")
 
 @lru_cache(maxsize=4)
 def _icono(tam):
-    """Icono cuadrado (PNG) con el logo de logo-etiquetas.png sobre fondo TRANSPARENTE.
-    Si el logo no está, dibuja uno sencillo para que la app se pueda instalar igual."""
     doc = pymupdf.open()
     pg = doc.new_page(width=tam, height=tam)
     ruta = LOGO

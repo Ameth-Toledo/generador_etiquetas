@@ -1,4 +1,3 @@
-"""Entrar, salir y proteger las rutas con la sesión."""
 from flask import jsonify, redirect, request, session
 
 from src.core.rate_limit import bloqueado, limpiar_fallos, registrar_fallo

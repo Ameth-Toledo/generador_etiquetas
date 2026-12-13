@@ -1,4 +1,3 @@
-"""Cliente de Upstash Redis por su API REST."""
 import json
 import urllib.request
 
@@ -6,7 +5,6 @@ from src.core.config import REDIS_TOKEN, REDIS_URL
 
 
 def redis(*comando):
-    """Ejecuta un comando en Upstash por su API REST."""
     if not (REDIS_URL and REDIS_TOKEN):
         raise RuntimeError("nube no configurada")
     req = urllib.request.Request(

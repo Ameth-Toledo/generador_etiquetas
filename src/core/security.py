@@ -1,4 +1,3 @@
-"""Usuarios y contraseñas. Las contraseñas se guardan como hash, nunca en texto."""
 import hashlib
 import hmac
 import json
@@ -39,7 +38,6 @@ CLAVE_FALSA = hacer_clave("sin-usuario")
 
 
 def verificar_clave_actual(clave, usuario):
-    """Confirma la contraseña de quien tiene la sesión abierta. Sin login no hay contraseña que pedir."""
     if not AUTH:
         return True
     if USUARIOS:

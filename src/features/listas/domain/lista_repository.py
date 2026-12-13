@@ -4,12 +4,12 @@ from abc import ABC, abstractmethod
 class ListaRepository(ABC):
     @abstractmethod
     def listar(self):
-        """Todas las listas guardadas (diccionarios)."""
+        pass
 
     @abstractmethod
     def guardar(self, id_, lista):
-        """Crea o reemplaza la lista."""
+        pass
 
     @abstractmethod
     def borrar(self, id_):
-        """Quita la lista."""
+        pass

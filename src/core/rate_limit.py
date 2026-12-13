@@ -1,4 +1,3 @@
-"""Límite de intentos de contraseña por dirección IP (se olvida a los 15 minutos)."""
 from flask import request
 
 from src.core.redis_client import redis

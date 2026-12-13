@@ -1,4 +1,3 @@
-"""Plantilla original de Canva: 2 etiquetas por hoja carta vertical."""
 import pymupdf
 
 from src.core.config import PLANTILLA

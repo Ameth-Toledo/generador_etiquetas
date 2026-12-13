@@ -1,21 +1,3 @@
-"""
-Página web para generar etiquetas, con listas guardadas en Upstash Redis.
-
-Local:     pip install flask pymupdf fonttools   y   python main.py   -> http://localhost:5000
-           (sin variables de entorno funciona en "modo local": listas en el navegador)
-
-Variables de entorno en Vercel:
-  UPSTASH_REDIS_REST_URL / _TOKEN  (o KV_REST_API_URL / _TOKEN, o STORAGE_REST_API_URL / _TOKEN)
-      -> las agrega solas la integración de Upstash.
-  USUARIOS       (opcional) usuarios con login, en JSON (ver crear_usuarios.py).
-  APP_PASSWORD   (opcional) una sola contraseña compartida, si no usas USUARIOS.
-  SECRET_KEY     (opcional) texto largo al azar para firmar la sesión.
-
-Estructura:
-  src/core/      lo compartido: configuración, Redis, seguridad, fuentes y texto de los PDF, archivos (assets)
-  src/features/  una carpeta por función (auth, listas, catalogo, etiquetas, web), cada una con
-                 application (casos de uso), domain (reglas) e infrastructure (controllers, routes, adapters)
-"""
 import os
 from datetime import timedelta
 

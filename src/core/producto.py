@@ -1,5 +1,3 @@
-"""Reglas del producto que comparten las listas, el catálogo y los PDF."""
-
 CAMPOS = ("nombre", "detalle", "codigo", "medida", "precio")
 
 
