@@ -15,6 +15,14 @@ ERRORES = {
 }
 
 
+def motivo(e):
+    try:
+        texto = json.loads(e.read())["error"]["message"]
+    except Exception:
+        return ""
+    return ": " + str(texto)[:300]
+
+
 class GroqModelo(ModeloLenguaje):
     def responder(self, mensajes):
         if not GROQ_API_KEY:
@@ -35,7 +43,9 @@ class GroqModelo(ModeloLenguaje):
                 datos = json.loads(r.read())
             return datos["choices"][0]["message"]["content"] or ""
         except urllib.error.HTTPError as e:
-            raise ErrorModelo(ERRORES.get(e.code, "Groq no pudo responder en este momento."), 502)
+            if e.code in ERRORES:
+                raise ErrorModelo(ERRORES[e.code], 502)
+            raise ErrorModelo(f"Groq no pudo responder (error {e.code}){motivo(e)}", 502)
         except (urllib.error.URLError, TimeoutError, OSError):
             raise ErrorModelo("No se pudo conectar con Groq. Revisa la conexión e inténtalo de nuevo.", 504)
         except (KeyError, IndexError, TypeError, ValueError):
