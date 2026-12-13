@@ -23,12 +23,42 @@ def motivo(e):
     return ": " + str(texto)[:300]
 
 
+ALTERNOS = ("openai/gpt-oss-120b", "llama-3.1-8b-instant", "openai/gpt-oss-20b")
+disponible = []
+
+
+def candidatos():
+    lista = disponible + [GROQ_MODEL] + list(ALTERNOS)
+    return list(dict.fromkeys(lista))
+
+
 class GroqModelo(ModeloLenguaje):
     def responder(self, mensajes):
         if not GROQ_API_KEY:
             raise ChatNoConfigurado()
+        primero = None
+        for modelo in candidatos():
+            try:
+                texto = self.llamar(modelo, mensajes)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    primero = primero or ErrorModelo(f"Groq no pudo responder (error 404){motivo(e)}", 502)
+                    continue
+                if e.code in ERRORES:
+                    raise ErrorModelo(ERRORES[e.code], 502)
+                raise ErrorModelo(f"Groq no pudo responder (error {e.code}){motivo(e)}", 502)
+            except (urllib.error.URLError, TimeoutError, OSError):
+                raise ErrorModelo("No se pudo conectar con Groq. Revisa la conexión e inténtalo de nuevo.", 504)
+            except (KeyError, IndexError, TypeError, ValueError):
+                raise ErrorModelo("Groq respondió algo que no se pudo leer.", 502)
+            if modelo not in disponible:
+                disponible.insert(0, modelo)
+            return texto
+        raise primero
+
+    def llamar(self, modelo, mensajes):
         cuerpo = {
-            "model": GROQ_MODEL,
+            "model": modelo,
             "messages": mensajes,
             "temperature": 0.3,
             "max_tokens": 6000,
@@ -38,15 +68,6 @@ class GroqModelo(ModeloLenguaje):
             URL, data=json.dumps(cuerpo).encode(), method="POST",
             headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json",
                      "User-Agent": "generador-etiquetas/1.0"})
-        try:
-            with urllib.request.urlopen(peticion, timeout=50) as r:
-                datos = json.loads(r.read())
-            return datos["choices"][0]["message"]["content"] or ""
-        except urllib.error.HTTPError as e:
-            if e.code in ERRORES:
-                raise ErrorModelo(ERRORES[e.code], 502)
-            raise ErrorModelo(f"Groq no pudo responder (error {e.code}){motivo(e)}", 502)
-        except (urllib.error.URLError, TimeoutError, OSError):
-            raise ErrorModelo("No se pudo conectar con Groq. Revisa la conexión e inténtalo de nuevo.", 504)
-        except (KeyError, IndexError, TypeError, ValueError):
-            raise ErrorModelo("Groq respondió algo que no se pudo leer.", 502)
+        with urllib.request.urlopen(peticion, timeout=50) as r:
+            datos = json.loads(r.read())
+        return datos["choices"][0]["message"]["content"] or ""
