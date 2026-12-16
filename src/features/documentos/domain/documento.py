@@ -1,5 +1,6 @@
 import re
 
+FUENTE = "Poppins"
 FORMATOS = ("pdf", "xlsx", "docx", "pptx")
 ALIAS = {"excel": "xlsx", "xls": "xlsx", "word": "docx", "doc": "docx", "powerpoint": "pptx", "ppt": "pptx"}
 MIMETYPES = {

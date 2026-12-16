@@ -6,6 +6,8 @@ from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
+from src.features.documentos.domain.documento import FUENTE
+
 ANCHO = 13.333
 ALTO = 7.5
 MARGEN = 0.6
@@ -16,7 +18,7 @@ NEGRO = RGBColor(0x11, 0x11, 0x11)
 BLANCO = RGBColor(0xFF, 0xFF, 0xFF)
 TAM_TEXTO = 18
 RENGLON = 0.33
-CARACTERES = 92
+CARACTERES = 80
 
 
 def _caja(diapositiva, x, y, ancho, alto, texto, tam, negrita=False, color=NEGRO, centrado=False):
@@ -26,6 +28,7 @@ def _caja(diapositiva, x, y, ancho, alto, texto, tam, negrita=False, color=NEGRO
     parrafo = marco.paragraphs[0]
     corrida = parrafo.add_run()
     corrida.text = texto
+    corrida.font.name = FUENTE
     corrida.font.size = Pt(tam)
     corrida.font.bold = negrita
     corrida.font.color.rgb = color
@@ -92,7 +95,7 @@ class _Armador:
 
     def tabla(self, columnas, filas):
         ancho_col = UTIL / len(columnas)
-        por_renglon = max(4, int(ancho_col * 10.5))
+        por_renglon = max(4, int(ancho_col * 8.6))
         tam = 14 if len(columnas) <= 6 else 11
         por_renglon = int(por_renglon * (14 / tam))
 
@@ -121,7 +124,7 @@ class _Armador:
                 celda.fill.fore_color.rgb = NEGRO
                 for p in celda.text_frame.paragraphs:
                     for r in p.runs:
-                        r.font.size, r.font.bold, r.font.color.rgb = Pt(tam), True, BLANCO
+                        r.font.name, r.font.size, r.font.bold, r.font.color.rgb = FUENTE, Pt(tam), True, BLANCO
             tabla.rows[0].height = Inches(alto_fila(columnas))
             for i, datos in enumerate(lote, 1):
                 tabla.rows[i].height = Inches(alto_fila(datos))
@@ -132,7 +135,7 @@ class _Armador:
                     celda.fill.fore_color.rgb = BLANCO if i % 2 else RGBColor(0xEE, 0xEE, 0xEE)
                     for p in celda.text_frame.paragraphs:
                         for r in p.runs:
-                            r.font.size, r.font.color.rgb = Pt(tam), NEGRO
+                            r.font.name, r.font.size, r.font.color.rgb = FUENTE, Pt(tam), NEGRO
             self.y += alto_total + 0.2
             if pendientes:
                 self.nueva(self.titulo, True)

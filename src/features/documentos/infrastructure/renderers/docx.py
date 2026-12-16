@@ -5,6 +5,8 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import RGBColor
 
+from src.features.documentos.domain.documento import FUENTE
+
 
 def _fondo_negro(celda):
     propiedades = celda._tc.get_or_add_tcPr()
@@ -15,8 +17,19 @@ def _fondo_negro(celda):
     propiedades.append(sombra)
 
 
+def _fuente(estilo):
+    fuentes = estilo.element.get_or_add_rPr().get_or_add_rFonts()
+    for atributo in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+        if fuentes.get(qn("w:" + atributo)) is not None:
+            del fuentes.attrib[qn("w:" + atributo)]
+    for atributo in ("ascii", "hAnsi", "eastAsia", "cs"):
+        fuentes.set(qn("w:" + atributo), FUENTE)
+
+
 def renderizar(doc):
     documento = Document()
+    for nombre in ("Normal", "Title", "Heading 1", "List Bullet", "Table Grid"):
+        _fuente(documento.styles[nombre])
     documento.add_heading(doc["titulo"], 0)
     for s in doc["secciones"]:
         if s["tipo"] == "subtitulo":

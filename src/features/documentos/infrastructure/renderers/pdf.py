@@ -5,15 +5,16 @@ import pymupdf
 
 from src.core.config import ASSETS, PLANTILLA
 from src.core.pdf.banda import dibujar_banda
-from src.core.pdf.fuentes import NORMAL
+from src.core.pdf.fuentes import cargar_fuente
 from src.core.pdf.texto import escribir, medir
 
+POPPINS = cargar_fuente(["Poppins-Regular.ttf"], "helv")
 PAGINA = pymupdf.paper_rect("letter")
 MARGENES = (50, 92, -50, -58)
 CSS = """
-@font-face { font-family: roboto; src: url(Roboto-Regular.ttf); }
-@font-face { font-family: roboto; font-weight: bold; src: url(Roboto-Bold.ttf); }
-body { font-family: roboto; font-size: 11pt; color: #111111; }
+@font-face { font-family: poppins; src: url(Poppins-Regular.ttf); }
+@font-face { font-family: poppins; font-weight: bold; src: url(Poppins-Bold.ttf); }
+body { font-family: poppins; font-size: 11pt; color: #111111; }
 h1 { font-size: 22pt; margin: 0 0 10pt 0; }
 h2 { font-size: 15pt; margin: 14pt 0 4pt 0; }
 p { margin: 0 0 6pt 0; }
@@ -58,7 +59,7 @@ def renderizar(doc):
     for i, pagina in enumerate(pdf):
         dibujar_banda(pagina, plantilla, caja.x0, caja.x1, 30)
         numero = f"{i + 1} / {total}"
-        escribir(pagina, NORMAL, (PAGINA.width - medir(NORMAL, numero, 9)) / 2, PAGINA.height - 30, numero, 9)
+        escribir(pagina, POPPINS, (PAGINA.width - medir(POPPINS, numero, 9)) / 2, PAGINA.height - 30, numero, 9)
     try:
         pdf.subset_fonts()
     except Exception:
