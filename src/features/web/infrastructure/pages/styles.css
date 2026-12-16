@@ -66,6 +66,20 @@ th.sel, td.sel { width:30px; text-align:center; }
 .barra-sel button { font-size:12px; padding:6px 10px; }
 .modal { position:fixed; inset:0; background:rgba(0,0,0,.62); display:grid; place-items:center; z-index:50; padding:16px; }
 .modal-caja { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:20px; width:min(94vw, 460px); }
+.previa-caja { background:var(--card); border:1px solid var(--borde); border-radius:14px; width:min(96vw, 900px); max-height:92vh; display:flex; flex-direction:column; overflow:hidden; }
+.previa-cab { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--borde); font-weight:600; }
+.previa-cab span { overflow-wrap:anywhere; }
+.previa-cuerpo { flex:1; overflow:auto; padding:18px; background:var(--bg); }
+.previa-nota { margin:0; padding:8px 16px; border-top:1px solid var(--borde); }
+.hoja { background:#ffffff; color:#111111; max-width:760px; margin:0 auto; padding:34px 38px; border-radius:6px; box-shadow:0 2px 14px rgba(0,0,0,.18); font-size:13px; line-height:1.5; }
+.hoja h1 { font-size:22px; margin:0 0 12px; }
+.hoja h2 { font-size:16px; margin:18px 0 6px; }
+.hoja p { margin:0 0 8px; overflow-wrap:anywhere; }
+.hoja ul { margin:4px 0 10px; padding-left:22px; }
+.hoja .tabla-previa { overflow-x:auto; margin:8px 0 12px; }
+.hoja table { font-size:12px; }
+.hoja th { text-align:left; padding:5px 6px; border-top:2px solid #111111; border-bottom:2px solid #111111; font-size:12px; text-transform:none; color:#111111; font-weight:600; }
+.hoja td { padding:5px 6px; border-bottom:1px solid #cccccc; }
 .modal-caja h3 { margin:0 0 8px; font-size:17px; font-weight:600; }
 .modal-caja p { margin:0 0 14px; font-size:14px; color:var(--suave); white-space:pre-line; line-height:1.5; }
 .modal-caja .row { justify-content:flex-end; margin-top:12px; }
@@ -170,6 +184,8 @@ button.activa-vista, button.activa-vista:hover { background:var(--activo); borde
   main { padding:16px 14px 80px; }
   .grid { grid-template-columns:1fr; }
   .burbuja { max-width:94%; }
+  .hoja { padding:20px 16px; }
+  .previa-cuerpo { padding:10px; }
   body.en-chat main { padding-bottom:16px; }
   #vistaChat { height:calc(100dvh - 32px); }
   .chat-cab h1 { font-size:20px; }

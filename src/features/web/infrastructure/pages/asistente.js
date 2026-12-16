@@ -6,6 +6,7 @@
   const LOCAL_DOCS = "etiquetas_documentos";
   const FORMATOS = [["pdf", "PDF"], ["xlsx", "Excel"], ["docx", "Word"], ["pptx", "PowerPoint"]];
   const CARPETA = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
+  const OJO = '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
   const ATRAS = '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>';
   const trazosDescarga = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>';
 
@@ -289,9 +290,53 @@
     $("chatEstado").className = texto ? "msg error" : "msg";
   }
 
+  function elemento(etiqueta, texto, padre) {
+    const e = document.createElement(etiqueta);
+    if (texto != null) e.textContent = texto;
+    if (padre) padre.appendChild(e);
+    return e;
+  }
+
+  function pintarPrevia(doc, hoja) {
+    hoja.textContent = "";
+    elemento("h1", doc.titulo, hoja);
+    for (const s of doc.secciones) {
+      if (s.tipo === "subtitulo") elemento("h2", s.texto, hoja);
+      else if (s.tipo === "texto") s.texto.split("\n").filter(l => l.trim()).forEach(l => elemento("p", l, hoja));
+      else if (s.tipo === "lista") {
+        const ul = elemento("ul", null, hoja);
+        s.items.forEach(i => elemento("li", i, ul));
+      } else if (s.tipo === "tabla") {
+        const caja = elemento("div", null, hoja);
+        caja.className = "tabla-previa";
+        const tabla = elemento("table", null, caja);
+        const cab = elemento("tr", null, elemento("thead", null, tabla));
+        s.columnas.forEach(c => elemento("th", c, cab));
+        const cuerpo = elemento("tbody", null, tabla);
+        s.filas.forEach(f => {
+          const tr = elemento("tr", null, cuerpo);
+          s.columnas.forEach((_, i) => elemento("td", f[i] || "", tr));
+        });
+      }
+    }
+  }
+
+  function abrirPrevia(doc) {
+    pintarPrevia(doc, $("previaHoja"));
+    $("previaTitulo").textContent = "Vista previa: " + doc.titulo;
+    $("previa").hidden = false;
+    $("previaCuerpo").scrollTop = 0;
+    $("previaCerrar").focus();
+  }
+
+  function cerrarPrevia() { $("previa").hidden = true; }
+
   function botonesFormato(b, doc) {
     const fila = document.createElement("div");
     fila.className = "formatos";
+    const ver = elemento("button", null, fila);
+    ver.innerHTML = icono(OJO) + "Vista previa";
+    ver.onclick = () => abrirPrevia(doc);
     fila.appendChild(document.createTextNode("Descargar como:"));
     for (const [formato, rotulo] of FORMATOS) {
       const btn = document.createElement("button");
@@ -345,6 +390,12 @@
     info.appendChild(linea(d.titulo, "doc-titulo"));
     const rotulo = (FORMATOS.find(f => f[0] === d.formato) || [0, d.formato])[1];
     info.appendChild(linea(`${rotulo} · actualizado ${fechaDoc(d.actualizado)}`, "doc-meta"));
+    const ver = document.createElement("button");
+    ver.textContent = "Ver";
+    ver.onclick = async () => {
+      try { abrirPrevia((await docs.leer(d.id)).documento); }
+      catch (e) { if (e.message !== "auth") $("docsLista").prepend(linea(e.message, "cambio-aviso error")); }
+    };
     const abrir = document.createElement("button");
     abrir.className = "primary";
     abrir.textContent = "Abrir";
@@ -356,7 +407,7 @@
     borrar.className = "danger";
     borrar.textContent = "Borrar";
     borrar.onclick = () => borrarDoc(d);
-    fila.append(info, abrir, renombrar, borrar);
+    fila.append(info, ver, abrir, renombrar, borrar);
     return fila;
   }
 
@@ -476,6 +527,9 @@
 
   $("btnChat").onclick = () => { abrirChat(true); cerrarMenu(); };
   $("menuChat").onclick = abrirMenu;
+  $("previaCerrar").onclick = cerrarPrevia;
+  $("previa").addEventListener("click", e => { if (e.target === $("previa")) cerrarPrevia(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("previa").hidden) cerrarPrevia(); });
   $("chatNueva").onclick = () => { if (!chat.ocupado) reiniciarChat(); };
   $("chatDocs").onclick = () => {
     const abierto = $("chatCentro").classList.toggle("ver-docs");
