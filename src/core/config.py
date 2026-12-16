@@ -3,6 +3,7 @@ import os
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(RAIZ, "src", "core", "assets")
+ICONOS = os.path.join(RAIZ, "src", "core", "icons")
 PLANTILLA = os.path.join(ASSETS, "PRECIOS_ALEXIS.pdf")
 SALIDA = os.path.join(RAIZ, "etiquetas.pdf")
 

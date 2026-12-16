@@ -118,6 +118,7 @@ src/
   core/                     lo compartido: configuración, Redis, seguridad, límite de intentos
     pdf/                    fuentes y texto de los PDF
     assets/                 plantilla de Canva, fuentes y logos
+    icons/                  iconos de PDF, Excel, Word y PowerPoint (se sirven en /icons)
   features/
     auth/                   login y protección de rutas
     listas/                 listas guardadas

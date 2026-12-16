@@ -4,6 +4,7 @@ import time
 
 from flask import Response, send_file
 
+from src.core.config import ICONOS
 from src.core.redis_client import redis
 from src.features.web.infrastructure.adapters.iconos import LOGO, _icono
 
@@ -21,6 +22,14 @@ SCRIPT_APP = _leer("main.js")
 SCRIPT_TEMA = _leer("script.js")
 SCRIPT_ASISTENTE = _leer("asistente.js")
 SERVICE_WORKER = _leer("sw.js")
+
+
+def _leer_icono(nombre):
+    with open(os.path.join(ICONOS, nombre + ".svg"), encoding="utf-8") as f:
+        return f.read()
+
+
+ICONOS_DOCUMENTO = {n: _leer_icono(n) for n in ("pdf", "excel", "word", "powerpoint")}
 
 
 def inicio():
@@ -45,6 +54,13 @@ def script_asistente():
 
 def script_tema():
     return _archivo(SCRIPT_TEMA, "text/javascript")
+
+
+def icono_documento(nombre):
+    svg = ICONOS_DOCUMENTO.get(nombre)
+    if svg is None:
+        return "", 404
+    return Response(svg, mimetype="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 
 def ping():

@@ -7,6 +7,7 @@
   const FORMATOS = [["pdf", "PDF"], ["xlsx", "Excel"], ["docx", "Word"], ["pptx", "PowerPoint"]];
   const CARPETA = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
   const AMPLIAR = '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>';
+  const ICONOS_FORMATO = {pdf: "pdf", xlsx: "excel", docx: "word", pptx: "powerpoint"};
   const ATRAS = '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>';
   const trazosDescarga = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>';
 
@@ -68,7 +69,9 @@
   function botonArchivo(b, archivo) {
     const btn = document.createElement("button");
     btn.className = "archivo";
-    btn.innerHTML = icono(trazosDescarga);
+    const extension = archivo.nombre.split(".").pop().toLowerCase();
+    if (ICONOS_FORMATO[extension]) btn.appendChild(iconoFormato(extension, 20));
+    else btn.innerHTML = icono(trazosDescarga);
     btn.appendChild(document.createTextNode(archivo.nombre));
     btn.onclick = () => descargarBase64(archivo);
     b.appendChild(btn);
@@ -290,6 +293,15 @@
     $("chatEstado").className = texto ? "msg error" : "msg";
   }
 
+  function iconoFormato(formato, tam) {
+    const i = document.createElement("img");
+    i.src = "/icons/" + ICONOS_FORMATO[formato] + ".svg";
+    i.alt = "";
+    i.width = i.height = tam;
+    i.className = "ico-formato";
+    return i;
+  }
+
   function elemento(etiqueta, texto, padre) {
     const e = document.createElement(etiqueta);
     if (texto != null) e.textContent = texto;
@@ -349,7 +361,7 @@
     fila.appendChild(document.createTextNode("Descargar como:"));
     for (const [formato, rotulo] of FORMATOS) {
       const btn = document.createElement("button");
-      btn.textContent = rotulo;
+      btn.append(iconoFormato(formato, 16), rotulo);
       btn.onclick = async () => {
         btn.disabled = true;
         try {
@@ -416,7 +428,9 @@
     borrar.className = "danger";
     borrar.textContent = "Borrar";
     borrar.onclick = () => borrarDoc(d);
-    fila.append(info, ver, abrir, renombrar, borrar);
+    const ico = iconoFormato(d.formato, 30);
+    ico.className = "ico-formato doc-icono";
+    fila.append(ico, info, ver, abrir, renombrar, borrar);
     return fila;
   }
 

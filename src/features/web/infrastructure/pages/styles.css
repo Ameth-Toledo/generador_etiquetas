@@ -69,10 +69,15 @@ th.sel, td.sel { width:30px; text-align:center; }
 .previa-caja { background:var(--card); border:1px solid var(--borde); border-radius:14px; width:min(96vw, 900px); max-height:92vh; display:flex; flex-direction:column; overflow:hidden; }
 .previa-cab { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--borde); font-weight:600; }
 .previa-cab span { overflow-wrap:anywhere; }
-.previa-cuerpo { flex:1; overflow:auto; padding:18px; background:var(--bg); }
+.previa-cuerpo { flex:1; overflow:auto; padding:18px; background:var(--bg); scrollbar-width:none; -ms-overflow-style:none; }
+.previa-linea::-webkit-scrollbar, .previa-cuerpo::-webkit-scrollbar { display:none; }
+.ico-formato { vertical-align:-3px; margin-right:6px; flex:none; }
+.formatos button, .burbuja button.archivo { display:inline-flex; align-items:center; }
+.formatos button .ico-formato { margin-right:6px; vertical-align:0; }
+.doc-icono { flex:none; margin-right:4px; }
 .previa-nota { margin:0; padding:8px 16px; border-top:1px solid var(--borde); }
 .burbuja.ancha { width:100%; max-width:100%; }
-.previa-linea { max-height:340px; overflow:auto; margin-top:10px; padding:10px; background:var(--bg); border:1px solid var(--borde); border-radius:10px; }
+.previa-linea { max-height:340px; overflow:auto; scrollbar-width:none; -ms-overflow-style:none; margin-top:10px; padding:10px; background:var(--bg); border:1px solid var(--borde); border-radius:10px; }
 .previa-linea .hoja { max-width:none; padding:20px 24px; box-shadow:none; }
 .hoja { background:#ffffff; color:#111111; max-width:760px; margin:0 auto; padding:34px 38px; border-radius:6px; box-shadow:0 2px 14px rgba(0,0,0,.18); font-size:13px; line-height:1.5; }
 .hoja h1 { font-size:22px; margin:0 0 12px; }
