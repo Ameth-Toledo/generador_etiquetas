@@ -2,7 +2,11 @@
   const $ = id => document.getElementById(id);
   const CAMPOS_EDITABLES = ["nombre", "detalle", "codigo", "medida", "precio"];
   const ROTULOS = {nombre: "Nombre", detalle: "Detalle", codigo: "Código", medida: "Medida", precio: "Precio"};
-  const chat = {historial: [], ocupado: false};
+  const chat = {historial: [], ocupado: false, docId: null};
+  const LOCAL_DOCS = "etiquetas_documentos";
+  const FORMATOS = [["pdf", "PDF"], ["xlsx", "Excel"], ["docx", "Word"], ["pptx", "PowerPoint"]];
+  const CARPETA = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
+  const ATRAS = '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>';
   const trazosDescarga = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>';
 
   const norm = s => String(s == null ? "" : s).split(/\s+/).filter(Boolean).join(" ").toUpperCase();
@@ -237,12 +241,198 @@
     $("chatMensajes").scrollTop = $("chatMensajes").scrollHeight;
   }
 
-  function reiniciarChat() {
+  function docsLocal() {
+    try {
+      const d = JSON.parse(localStorage.getItem(LOCAL_DOCS));
+      return d && typeof d === "object" ? d : {};
+    } catch (e) { return {}; }
+  }
+
+  async function api(url, opciones) {
+    const r = await fetch(url, opciones);
+    if (r.status === 401) { location.href = "/login"; throw new Error("auth"); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "No se pudo completar la solicitud.");
+    return j;
+  }
+
+  const docs = {
+    async listar() {
+      if (nube) return api("/api/documentos");
+      return Object.values(docsLocal()).map(({documento, ...resumen}) => resumen).sort((a, b) => b.actualizado - a.actualizado);
+    },
+    async leer(id) {
+      if (nube) return api("/api/documentos/" + id);
+      const r = docsLocal()[id];
+      if (!r) throw new Error("No encontré ese documento.");
+      return r;
+    },
+    async guardar(id, documento) {
+      if (nube) return api("/api/documentos/" + id, {method: "PUT", headers: JSON_H, body: JSON.stringify({documento})});
+      const todos = docsLocal();
+      const ahora = Math.floor(Date.now() / 1000);
+      todos[id] = {id, titulo: documento.titulo, formato: documento.formato, creado: todos[id] ? todos[id].creado : ahora, actualizado: ahora, documento};
+      try { localStorage.setItem(LOCAL_DOCS, JSON.stringify(todos)); }
+      catch (e) { throw new Error("Este navegador no tiene espacio para guardar el documento."); }
+      return todos[id];
+    },
+    async borrar(id) {
+      if (nube) { await api("/api/documentos/" + id, {method: "DELETE"}); return; }
+      const todos = docsLocal();
+      delete todos[id];
+      localStorage.setItem(LOCAL_DOCS, JSON.stringify(todos));
+    },
+  };
+
+  function avisoChat(texto) {
+    $("chatEstado").textContent = texto;
+    $("chatEstado").className = texto ? "msg error" : "msg";
+  }
+
+  function botonesFormato(b, doc) {
+    const fila = document.createElement("div");
+    fila.className = "formatos";
+    fila.appendChild(document.createTextNode("Descargar como:"));
+    for (const [formato, rotulo] of FORMATOS) {
+      const btn = document.createElement("button");
+      btn.textContent = rotulo;
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          const j = await api("/api/documentos/archivo", {method: "POST", headers: JSON_H, body: JSON.stringify({documento: doc, formato})});
+          avisoChat("");
+          descargarBase64(j.archivo);
+        } catch (e) { if (e.message !== "auth") avisoChat(e.message); }
+        btn.disabled = false;
+      };
+      fila.appendChild(btn);
+    }
+    b.appendChild(fila);
+  }
+
+  async function guardarAuto(b, doc) {
+    const nota = linea("Guardando en Mis documentos...", "doc-nota");
+    b.appendChild(nota);
+    if (!chat.docId) chat.docId = nuevoId();
+    try {
+      await docs.guardar(chat.docId, doc);
+      nota.textContent = "Guardado en Mis documentos. Puedes abrirlo después para corregirlo.";
+    } catch (e) {
+      if (e.message === "auth") return;
+      nota.textContent = "No se pudo guardar en Mis documentos: " + e.message;
+      nota.classList.add("error");
+    }
+  }
+
+  function etiquetaDocs(abierto) {
+    $("chatDocs").innerHTML = icono(abierto ? ATRAS : CARPETA) + (abierto ? "Volver al chat" : "Mis documentos");
+  }
+
+  function cerrarDocs() {
+    $("chatCentro").classList.remove("ver-docs");
+    etiquetaDocs(false);
+  }
+
+  function fechaDoc(segundos) {
+    return new Date((segundos || 0) * 1000).toLocaleString("es-MX", {dateStyle: "short", timeStyle: "short"});
+  }
+
+  function filaDoc(d) {
+    const fila = document.createElement("div");
+    fila.className = "doc-fila";
+    const info = document.createElement("div");
+    info.className = "doc-info";
+    info.appendChild(linea(d.titulo, "doc-titulo"));
+    const rotulo = (FORMATOS.find(f => f[0] === d.formato) || [0, d.formato])[1];
+    info.appendChild(linea(`${rotulo} · actualizado ${fechaDoc(d.actualizado)}`, "doc-meta"));
+    const abrir = document.createElement("button");
+    abrir.className = "primary";
+    abrir.textContent = "Abrir";
+    abrir.onclick = () => abrirDoc(d.id);
+    const renombrar = document.createElement("button");
+    renombrar.textContent = "Renombrar";
+    renombrar.onclick = () => renombrarDoc(d);
+    const borrar = document.createElement("button");
+    borrar.className = "danger";
+    borrar.textContent = "Borrar";
+    borrar.onclick = () => borrarDoc(d);
+    fila.append(info, abrir, renombrar, borrar);
+    return fila;
+  }
+
+  async function pintarDocs() {
+    const cont = $("docsLista");
+    cont.textContent = "";
+    cont.appendChild(linea("Cargando...", "cambio-aviso"));
+    try {
+      const lista = await docs.listar();
+      cont.textContent = "";
+      if (!lista.length) cont.appendChild(linea("Todavía no hay documentos. Pídele uno al asistente y se guarda aquí solo.", "cambio-aviso"));
+      lista.forEach(d => cont.appendChild(filaDoc(d)));
+    } catch (e) {
+      if (e.message === "auth") return;
+      cont.textContent = "";
+      cont.appendChild(linea(e.message, "cambio-aviso error"));
+    }
+  }
+
+  async function abrirDoc(id) {
+    if (chat.ocupado) return;
+    try {
+      const rec = await docs.leer(id);
+      reiniciarChat(false);
+      chat.historial = [
+        {role: "user", content: `Abre el documento «${rec.titulo}» para modificarlo.`},
+        {role: "assistant", content: "Tengo el documento abierto. Dime qué cambios quieres.", documento: rec.documento},
+      ];
+      chat.docId = id;
+      cerrarDocs();
+      const b = burbuja("asistente", `Abrí «${rec.titulo}». Dime qué quieres cambiar, por ejemplo: «agrega una fila con ...», «corrige el nombre de ...» o «pásalo a Excel». También puedes descargarlo otra vez.`);
+      botonesFormato(b, rec.documento);
+      $("chatTexto").focus();
+    } catch (e) {
+      if (e.message !== "auth") $("docsLista").prepend(linea(e.message, "cambio-aviso error"));
+    }
+  }
+
+  async function renombrarDoc(d) {
+    const nombre = prompt("Nuevo nombre del documento:", d.titulo);
+    if (!nombre || !nombre.trim()) return;
+    try {
+      const rec = await docs.leer(d.id);
+      rec.documento.titulo = nombre.trim().slice(0, 120);
+      await docs.guardar(d.id, rec.documento);
+      if (chat.docId === d.id) chat.historial.forEach(t => { if (t.documento) t.documento.titulo = rec.documento.titulo; });
+      pintarDocs();
+    } catch (e) {
+      if (e.message !== "auth") $("docsLista").prepend(linea(e.message, "cambio-aviso error"));
+    }
+  }
+
+  async function borrarDoc(d) {
+    const si = await confirmar({
+      titulo: "¿Borrar este documento?",
+      texto: `«${d.titulo}» se borra de Mis documentos. Los archivos que ya descargaste no se tocan.`,
+      ok: "Borrar", peligro: true,
+    });
+    if (!si) return;
+    try {
+      await docs.borrar(d.id);
+      if (chat.docId === d.id) chat.docId = null;
+      pintarDocs();
+    } catch (e) {
+      if (e.message !== "auth") $("docsLista").prepend(linea(e.message, "cambio-aviso error"));
+    }
+  }
+
+  function reiniciarChat(saludar = true) {
     chat.historial = [];
+    chat.docId = null;
+    cerrarDocs();
     $("chatMensajes").textContent = "";
     $("chatEstado").textContent = "";
     $("chatEstado").className = "msg";
-    burbuja("asistente", "Hola, puedo armar documentos (PDF si no indicas otro formato, también Excel, Word o PowerPoint) y editar productos de tus listas. Por ejemplo: «hazme el rol de limpieza de la semana» o «edita el producto 0035489 y ponle el precio 1300.90».");
+    if (saludar) burbuja("asistente", "Hola, puedo armar documentos (PDF si no indicas otro formato, también Excel, Word o PowerPoint) y editar productos de tus listas. Por ejemplo: «hazme el rol de limpieza de la semana» o «edita el producto 0035489 y ponle el precio 1300.90».");
   }
 
   async function enviarChat() {
@@ -264,6 +454,7 @@
       espera.remove();
       const b = burbuja("asistente", j.respuesta || "Listo.");
       if (j.archivo) botonArchivo(b, j.archivo);
+      if (j.documento) { botonesFormato(b, j.documento); guardarAuto(b, j.documento); }
       const turno = {role: "assistant", content: j.respuesta || ""};
       if (j.documento) turno.documento = j.documento;
       if (j.acciones && j.acciones.length) turno.acciones = j.acciones;
@@ -286,6 +477,12 @@
   $("btnChat").onclick = () => { abrirChat(true); cerrarMenu(); };
   $("menuChat").onclick = abrirMenu;
   $("chatNueva").onclick = () => { if (!chat.ocupado) reiniciarChat(); };
+  $("chatDocs").onclick = () => {
+    const abierto = $("chatCentro").classList.toggle("ver-docs");
+    etiquetaDocs(abierto);
+    if (abierto) pintarDocs();
+    else $("chatTexto").focus();
+  };
   $("chatEnviar").onclick = enviarChat;
   $("chatTexto").addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviarChat(); }

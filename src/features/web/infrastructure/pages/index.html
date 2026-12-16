@@ -167,9 +167,14 @@
     <div class="chat-cab">
       <button id="menuChat" class="solo-movil" aria-label="Abrir menú"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <h1>Asistente</h1>
+      <button id="chatDocs"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Mis documentos</button>
       <button id="chatNueva">Nueva conversación</button>
     </div>
-    <div class="chat-centro">
+    <div class="chat-centro" id="chatCentro">
+    <div id="panelDocs">
+      <div class="nota" style="margin:0 0 6px">Cada documento que genera el asistente se guarda aquí. Ábrelo para corregirlo con el chat y descárgalo otra vez cuando quieras.</div>
+      <div id="docsLista"></div>
+    </div>
     <div id="chatMensajes" class="chat-mensajes"></div>
     <div class="chat-entrada">
       <textarea id="chatTexto" rows="2" placeholder="Ej: hazme el rol de limpieza, o edita el producto 0035489 y ponle el precio 1300.90" maxlength="4000"></textarea>

@@ -126,9 +126,21 @@ textarea { resize:vertical; min-height:48px; max-height:220px; line-height:1.4; 
 body.en-chat .cont { display:none; }
 body.en-chat main { padding-bottom:18px; }
 body.en-chat #vistaChat { display:flex; }
-.chat-cab { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.chat-cab { display:flex; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap; }
 .chat-cab h1 { flex:1; }
 .chat-centro { flex:1; min-height:0; display:flex; flex-direction:column; width:100%; max-width:900px; margin:0 auto; }
+#panelDocs { display:none; flex:1; min-height:0; overflow-y:auto; }
+.chat-centro.ver-docs #panelDocs { display:block; }
+.chat-centro.ver-docs #chatMensajes { display:none; }
+.doc-fila { display:flex; align-items:center; gap:8px; padding:12px 2px; border-bottom:1px solid var(--borde); flex-wrap:wrap; }
+.doc-info { flex:1; min-width:180px; }
+.doc-titulo { font-weight:500; overflow-wrap:anywhere; }
+.doc-meta { font-size:12px; color:var(--suave); margin-top:2px; }
+.doc-fila button { padding:7px 12px; font-size:13px; }
+.formatos { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:10px; font-size:12px; color:var(--suave); }
+.formatos button { padding:5px 10px; font-size:12px; }
+.doc-nota { font-size:12px; color:var(--suave); margin-top:8px; }
+.doc-nota.error { color:var(--peligro); }
 #vistaChat .chat-mensajes { flex:1; min-height:0; max-height:none; }
 #btnChat { text-align:left; }
 button.activa-vista, button.activa-vista:hover { background:var(--activo); border-color:var(--acento); }
