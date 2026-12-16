@@ -6,7 +6,7 @@
   const LOCAL_DOCS = "etiquetas_documentos";
   const FORMATOS = [["pdf", "PDF"], ["xlsx", "Excel"], ["docx", "Word"], ["pptx", "PowerPoint"]];
   const CARPETA = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
-  const OJO = '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
+  const AMPLIAR = '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>';
   const ATRAS = '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>';
   const trazosDescarga = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>';
 
@@ -331,11 +331,20 @@
 
   function cerrarPrevia() { $("previa").hidden = true; }
 
+  function previaEnLinea(b, doc) {
+    b.classList.add("ancha");
+    const caja = elemento("div", null, b);
+    caja.className = "previa-linea";
+    const hoja = elemento("article", null, caja);
+    hoja.className = "hoja";
+    pintarPrevia(doc, hoja);
+  }
+
   function botonesFormato(b, doc) {
     const fila = document.createElement("div");
     fila.className = "formatos";
     const ver = elemento("button", null, fila);
-    ver.innerHTML = icono(OJO) + "Vista previa";
+    ver.innerHTML = icono(AMPLIAR) + "Ampliar";
     ver.onclick = () => abrirPrevia(doc);
     fila.appendChild(document.createTextNode("Descargar como:"));
     for (const [formato, rotulo] of FORMATOS) {
@@ -439,6 +448,7 @@
       chat.docId = id;
       cerrarDocs();
       const b = burbuja("asistente", `Abrí «${rec.titulo}». Dime qué quieres cambiar, por ejemplo: «agrega una fila con ...», «corrige el nombre de ...» o «pásalo a Excel». También puedes descargarlo otra vez.`);
+      previaEnLinea(b, rec.documento);
       botonesFormato(b, rec.documento);
       $("chatTexto").focus();
     } catch (e) {
@@ -505,7 +515,7 @@
       espera.remove();
       const b = burbuja("asistente", j.respuesta || "Listo.");
       if (j.archivo) botonArchivo(b, j.archivo);
-      if (j.documento) { botonesFormato(b, j.documento); guardarAuto(b, j.documento); }
+      if (j.documento) { previaEnLinea(b, j.documento); botonesFormato(b, j.documento); guardarAuto(b, j.documento); $("chatMensajes").scrollTop = $("chatMensajes").scrollHeight; }
       const turno = {role: "assistant", content: j.respuesta || ""};
       if (j.documento) turno.documento = j.documento;
       if (j.acciones && j.acciones.length) turno.acciones = j.acciones;
