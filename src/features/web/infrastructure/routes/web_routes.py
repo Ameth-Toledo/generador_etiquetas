@@ -1,10 +1,13 @@
 from flask import Blueprint
 
 from src.features.web.infrastructure.controllers.web_controller import (
-    estilos, icono, inicio, logo, manifiesto, ping, script_app, script_tema, service_worker)
+    estilos, icono, inicio, logo, manifiesto, ping, script_app, script_asistente, script_tema,
+    service_worker)
 
 web_bp = Blueprint("web", __name__)
 web_bp.add_url_rule("/", view_func=inicio, methods=["GET"])
+web_bp.add_url_rule("/asistente", view_func=inicio, methods=["GET"])
+web_bp.add_url_rule("/asistente.js", view_func=script_asistente, methods=["GET"])
 web_bp.add_url_rule("/styles.css", view_func=estilos, methods=["GET"])
 web_bp.add_url_rule("/main.js", view_func=script_app, methods=["GET"])
 web_bp.add_url_rule("/script.js", view_func=script_tema, methods=["GET"])

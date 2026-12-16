@@ -1,5 +1,6 @@
 import json
 
+from src.features.chat.domain.acciones import validar_acciones
 from src.features.documentos.domain.documento import validar_documento
 
 MAX_MENSAJES = 12
@@ -23,8 +24,10 @@ def preparar_historial(mensajes):
                 documento = validar_documento(m["documento"]) if m.get("documento") else None
             except ValueError:
                 documento = None
+            acciones = validar_acciones(m.get("acciones"))[0]
             limpios.append({"role": "assistant",
-                            "content": json.dumps({"respuesta": texto, "documento": documento}, ensure_ascii=False)})
+                            "content": json.dumps({"respuesta": texto, "documento": documento, "acciones": acciones},
+                                                  ensure_ascii=False)})
         else:
             raise ValueError("Mensaje no válido.")
     if limpios[0]["role"] != "user":

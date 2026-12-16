@@ -1,0 +1,303 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const CAMPOS_EDITABLES = ["nombre", "detalle", "codigo", "medida", "precio"];
+  const ROTULOS = {nombre: "Nombre", detalle: "Detalle", codigo: "Código", medida: "Medida", precio: "Precio"};
+  const chat = {historial: [], ocupado: false};
+  const trazosDescarga = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>';
+
+  const norm = s => String(s == null ? "" : s).split(/\s+/).filter(Boolean).join(" ").toUpperCase();
+
+  function llave(p) {
+    const c = norm(p.codigo);
+    return c || "N:" + [p.nombre, p.detalle, p.medida].map(norm).join("|");
+  }
+
+  function valorVisible(campo, v) {
+    if (campo !== "precio") return v === "" || v == null ? "(vacío)" : String(v);
+    return formatoPrecio(v);
+  }
+
+  function abrirChat(empujar) {
+    document.body.classList.add("en-chat");
+    $("btnChat").classList.add("activa-vista");
+    if (empujar && location.pathname !== "/asistente") history.pushState(null, "", "/asistente");
+    document.title = "Asistente - Generador de etiquetas";
+    $("chatTexto").focus();
+  }
+
+  function cerrarChat(empujar) {
+    document.body.classList.remove("en-chat");
+    $("btnChat").classList.remove("activa-vista");
+    if (empujar && location.pathname !== "/") history.pushState(null, "", "/");
+    document.title = "Generador de etiquetas by Ameth Toledo";
+  }
+
+  function agregarAlChat(el) {
+    const m = $("chatMensajes");
+    m.appendChild(el);
+    m.scrollTop = m.scrollHeight;
+    return el;
+  }
+
+  function burbuja(clase, texto) {
+    const b = document.createElement("div");
+    b.className = "burbuja " + clase;
+    b.textContent = texto;
+    return agregarAlChat(b);
+  }
+
+  function descargarBase64(archivo) {
+    const bin = atob(archivo.datos);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], {type: archivo.mimetype}));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = archivo.nombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  function botonArchivo(b, archivo) {
+    const btn = document.createElement("button");
+    btn.className = "archivo";
+    btn.innerHTML = icono(trazosDescarga);
+    btn.appendChild(document.createTextNode(archivo.nombre));
+    btn.onclick = () => descargarBase64(archivo);
+    b.appendChild(btn);
+  }
+
+  async function guardarLista(l) {
+    if (!nube) { guardarLocal(); return; }
+    const r = await fetch("/api/listas/" + l.id, {method: "PUT", headers: JSON_H, body: JSON.stringify(l)});
+    if (r.status === 401) { location.href = "/login"; throw new Error("auth"); }
+    if (!r.ok) throw new Error("No se pudo guardar la lista " + titulo(l) + ".");
+  }
+
+  function coincideAccion(a, p) {
+    if (a.codigo) return norm(p.codigo) === norm(a.codigo);
+    const texto = norm([p.codigo, p.nombre, p.detalle, p.medida].join(" "));
+    return norm(a.buscar).split(" ").every(w => texto.includes(w));
+  }
+
+  async function buscarCatalogo(a) {
+    if (catalogo.cargado) return [...catalogo.mapa.values()].filter(p => coincideAccion(a, p));
+    const res = [];
+    let cursor = "0";
+    do {
+      const r = await fetch("/api/catalogo?cursor=" + cursor);
+      if (r.status === 401) { location.href = "/login"; throw new Error("auth"); }
+      if (!r.ok) throw new Error("No pude consultar el catálogo.");
+      const d = await r.json();
+      for (const [, nombre, detalle, codigo, medida, precio] of d.productos) {
+        const p = {nombre, detalle, codigo, medida, precio};
+        if (coincideAccion(a, p)) res.push(p);
+      }
+      cursor = d.cursor;
+      if (a.codigo && res.length) break;
+    } while (cursor !== "0");
+    return res;
+  }
+
+  async function localizar(a) {
+    const grupos = new Map();
+    const orden = [...db.listas].sort((x, y) => (y.creada || 0) - (x.creada || 0));
+    for (const l of orden) {
+      l.productos.forEach((p, idx) => {
+        if (!coincideAccion(a, p)) return;
+        const k = llave(p);
+        if (!grupos.has(k)) grupos.set(k, []);
+        grupos.get(k).push({lista: l, idx, producto: p});
+      });
+    }
+    if (grupos.size === 1) {
+      const ocurrencias = [...grupos.values()][0];
+      return {estado: "ok", ocurrencias, base: ocurrencias[0].producto};
+    }
+    if (grupos.size > 1) return {estado: "varios", candidatos: [...grupos.values()].map(g => g[0].producto)};
+    if (!nube) return {estado: "nada"};
+    const enCatalogo = await buscarCatalogo(a);
+    if (enCatalogo.length === 1) return {estado: "ok", ocurrencias: [], base: enCatalogo[0]};
+    if (enCatalogo.length > 1) return {estado: "varios", candidatos: enCatalogo};
+    return {estado: "nada"};
+  }
+
+  function cambiosReales(base, cambios) {
+    return CAMPOS_EDITABLES.filter(c => c in cambios && String(base[c] == null ? "" : base[c]) !== cambios[c]);
+  }
+
+  function descripcion(a) { return a.codigo ? "el código " + a.codigo : "«" + a.buscar + "»"; }
+
+  function linea(texto, clase) {
+    const d = document.createElement("div");
+    d.className = clase || "";
+    d.textContent = texto;
+    return d;
+  }
+
+  function tarjeta(item) {
+    const caja = document.createElement("div");
+    caja.className = "cambio";
+    const { accion: a, loc } = item;
+    if (loc.estado === "nada") {
+      caja.appendChild(linea(`No encontré ningún producto con ${descripcion(a)}.`, "cambio-aviso"));
+      return caja;
+    }
+    if (loc.estado === "varios") {
+      caja.appendChild(linea(`Encontré varios productos con ${descripcion(a)}. Dime el código de cuál:`, "cambio-aviso"));
+      loc.candidatos.slice(0, 6).forEach(p => caja.appendChild(linea(`${p.codigo || "sin código"} - ${p.nombre}`, "cambio-opcion")));
+      if (loc.candidatos.length > 6) caja.appendChild(linea(`y ${loc.candidatos.length - 6} más.`, "cambio-opcion"));
+      return caja;
+    }
+    const reales = cambiosReales(loc.base, a.cambios);
+    caja.appendChild(linea(`${loc.base.nombre}${loc.base.codigo ? " (" + loc.base.codigo + ")" : ""}`, "cambio-titulo"));
+    if (!reales.length) {
+      caja.appendChild(linea("Ya tiene esos valores, no hay nada que cambiar.", "cambio-aviso"));
+      return caja;
+    }
+    reales.forEach(c => caja.appendChild(linea(`${ROTULOS[c]}: ${valorVisible(c, loc.base[c])} → ${valorVisible(c, a.cambios[c])}`, "cambio-fila")));
+    const nombres = [...new Set(loc.ocurrencias.map(o => titulo(o.lista)))];
+    const donde = [];
+    if (nombres.length) donde.push(`${nombres.length} ${nombres.length === 1 ? "lista" : "listas"} (${nombres.slice(0, 4).join(", ")}${nombres.length > 4 ? "..." : ""})`);
+    if (nube) donde.push("el catálogo");
+    caja.appendChild(linea("Se cambia en: " + (donde.join(" y ") || "este navegador"), "cambio-donde"));
+    if (!nube) caja.appendChild(linea("Modo local: el cambio se guarda solo en este navegador.", "cambio-donde"));
+    item.aplicable = true;
+    return caja;
+  }
+
+  async function aplicarAccion(a) {
+    const loc = await localizar(a);
+    if (loc.estado !== "ok") return `No encontré ${descripcion(a)}.`;
+    if (!cambiosReales(loc.base, a.cambios).length) return `${loc.base.nombre}: ya tenía esos valores.`;
+    const tocadas = new Map();
+    let combinado = {...loc.base, ...a.cambios};
+    loc.ocurrencias.forEach((o, i) => {
+      const nuevo = {...o.producto, ...a.cambios};
+      if (cambiosReales(o.producto, a.cambios).length) nuevo.editado = true;
+      if (seleccion.delete(o.producto)) seleccion.add(nuevo);
+      o.lista.productos[o.idx] = nuevo;
+      tocadas.set(o.lista.id, o.lista);
+      if (i === 0) combinado = nuevo;
+    });
+    pintar();
+    for (const l of tocadas.values()) await guardarLista(l);
+    let partes = tocadas.size ? `${tocadas.size} ${tocadas.size === 1 ? "lista" : "listas"}` : "";
+    if (nube) {
+      if (!(await catalogar([combinado]))) return `${loc.base.nombre}: se actualizó en ${partes || "ninguna lista"}, pero no se pudo guardar en el catálogo.`;
+      partes += (partes ? " y " : "") + "el catálogo";
+    }
+    return `${loc.base.nombre}${loc.base.codigo ? " (" + loc.base.codigo + ")" : ""}: actualizado en ${partes || "este navegador"}.`;
+  }
+
+  async function revisarCambios(b, acciones) {
+    const caja = document.createElement("div");
+    caja.className = "cambios";
+    caja.appendChild(linea("Buscando el producto...", "cambio-aviso"));
+    b.appendChild(caja);
+    try {
+      const items = [];
+      for (const a of acciones) items.push({accion: a, loc: await localizar(a), aplicable: false});
+      caja.textContent = "";
+      items.forEach(it => caja.appendChild(tarjeta(it)));
+      const aplicables = items.filter(it => it.aplicable);
+      if (!aplicables.length) return;
+      const fila = document.createElement("div");
+      fila.className = "cambio-botones";
+      const ok = document.createElement("button");
+      ok.className = "primary";
+      ok.textContent = aplicables.length > 1 ? `Aplicar ${aplicables.length} cambios` : "Aplicar cambio";
+      const no = document.createElement("button");
+      no.textContent = "Descartar";
+      fila.append(ok, no);
+      caja.appendChild(fila);
+      no.onclick = () => { caja.textContent = ""; caja.appendChild(linea("Cambio descartado.", "cambio-aviso")); };
+      ok.onclick = async () => {
+        ok.disabled = no.disabled = true;
+        caja.textContent = "";
+        caja.appendChild(linea("Aplicando...", "cambio-aviso"));
+        try {
+          const resultados = [];
+          for (const it of aplicables) resultados.push(await aplicarAccion(it.accion));
+          caja.textContent = "";
+          resultados.forEach(t => caja.appendChild(linea(t, "cambio-hecho")));
+        } catch (e) {
+          caja.textContent = "";
+          caja.appendChild(linea(e.message === "auth" ? "Tu sesión venció." : (e.message || "No se pudo aplicar el cambio."), "cambio-aviso error"));
+        }
+        $("chatMensajes").scrollTop = $("chatMensajes").scrollHeight;
+      };
+    } catch (e) {
+      if (e.message === "auth") return;
+      caja.textContent = "";
+      caja.appendChild(linea(e.message || "No pude revisar los productos.", "cambio-aviso error"));
+    }
+    $("chatMensajes").scrollTop = $("chatMensajes").scrollHeight;
+  }
+
+  function reiniciarChat() {
+    chat.historial = [];
+    $("chatMensajes").textContent = "";
+    $("chatEstado").textContent = "";
+    $("chatEstado").className = "msg";
+    burbuja("asistente", "Hola, puedo armar documentos (PDF si no indicas otro formato, también Excel, Word o PowerPoint) y editar productos de tus listas. Por ejemplo: «hazme el rol de limpieza de la semana» o «edita el producto 0035489 y ponle el precio 1300.90».");
+  }
+
+  async function enviarChat() {
+    const texto = $("chatTexto").value.trim();
+    if (!texto || chat.ocupado) return;
+    chat.ocupado = true;
+    $("chatEnviar").disabled = true;
+    $("chatEstado").textContent = "";
+    $("chatEstado").className = "msg";
+    chat.historial.push({role: "user", content: texto});
+    burbuja("usuario", texto);
+    $("chatTexto").value = "";
+    const espera = burbuja("asistente pensando", "Pensando...");
+    try {
+      const r = await fetch("/api/chat", {method: "POST", headers: JSON_H, body: JSON.stringify({mensajes: chat.historial})});
+      if (r.status === 401) { location.href = "/login"; return; }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "No se pudo completar la solicitud.");
+      espera.remove();
+      const b = burbuja("asistente", j.respuesta || "Listo.");
+      if (j.archivo) botonArchivo(b, j.archivo);
+      const turno = {role: "assistant", content: j.respuesta || ""};
+      if (j.documento) turno.documento = j.documento;
+      if (j.acciones && j.acciones.length) turno.acciones = j.acciones;
+      chat.historial.push(turno);
+      if (j.acciones && j.acciones.length) revisarCambios(b, j.acciones);
+    } catch (e) {
+      espera.remove();
+      chat.historial.pop();
+      $("chatTexto").value = texto;
+      $("chatMensajes").lastElementChild.remove();
+      $("chatEstado").textContent = e.message;
+      $("chatEstado").className = "msg error";
+    } finally {
+      chat.ocupado = false;
+      $("chatEnviar").disabled = false;
+      $("chatTexto").focus();
+    }
+  }
+
+  $("btnChat").onclick = () => { abrirChat(true); cerrarMenu(); };
+  $("menuChat").onclick = abrirMenu;
+  $("chatNueva").onclick = () => { if (!chat.ocupado) reiniciarChat(); };
+  $("chatEnviar").onclick = enviarChat;
+  $("chatTexto").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviarChat(); }
+  });
+  document.querySelector("aside").addEventListener("click", e => {
+    if (e.target.closest("#listas [data-id], #nuevaLista, #btnArchivo, #btnCatalogo, #eliminarLista")) cerrarChat(true);
+  }, true);
+  window.addEventListener("popstate", () => {
+    if (location.pathname === "/asistente") abrirChat(false);
+    else cerrarChat(false);
+  });
+
+  reiniciarChat();
+  if (location.pathname === "/asistente") abrirChat(false);
+})();

@@ -30,6 +30,7 @@ def api_chat():
     return jsonify(
         respuesta=resultado["respuesta"],
         documento=archivo["documento"] if archivo else None,
+        acciones=resultado["acciones"],
         archivo={"nombre": archivo["nombre"], "mimetype": archivo["mimetype"],
                  "datos": base64.b64encode(archivo["contenido"]).decode()} if archivo else None,
     )

@@ -122,6 +122,25 @@ textarea { resize:vertical; min-height:48px; max-height:220px; line-height:1.4; 
 .burbuja button.archivo { display:block; margin-top:8px; }
 .chat-entrada { display:flex; gap:10px; align-items:flex-end; margin-top:10px; }
 .chat-entrada textarea { flex:1; }
+#vistaChat { display:none; flex-direction:column; margin:0; height:calc(100vh - 24px - 18px); height:calc(100dvh - 42px); }
+body.en-chat .cont { display:none; }
+body.en-chat main { padding-bottom:18px; }
+body.en-chat #vistaChat { display:flex; }
+.chat-cab { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.chat-cab h1 { flex:1; }
+.chat-centro { flex:1; min-height:0; display:flex; flex-direction:column; width:100%; max-width:900px; margin:0 auto; }
+#vistaChat .chat-mensajes { flex:1; min-height:0; max-height:none; }
+#btnChat { text-align:left; }
+button.activa-vista, button.activa-vista:hover { background:var(--activo); border-color:var(--acento); }
+.cambios { margin-top:10px; border-top:1px solid var(--borde); padding-top:10px; display:flex; flex-direction:column; gap:10px; }
+.cambio { display:flex; flex-direction:column; gap:3px; }
+.cambio-titulo { font-weight:600; }
+.cambio-fila { font-variant-numeric:tabular-nums; }
+.cambio-donde, .cambio-opcion { font-size:12px; color:var(--suave); }
+.cambio-aviso { color:var(--suave); }
+.cambio-aviso.error { color:var(--peligro); }
+.cambio-hecho { padding:8px 10px; border-radius:10px; background:var(--editado); }
+.cambio-botones { display:flex; gap:8px; flex-wrap:wrap; }
 .solo-movil { display:none; }
 #velo { display:none; }
 
@@ -139,5 +158,8 @@ textarea { resize:vertical; min-height:48px; max-height:220px; line-height:1.4; 
   main { padding:16px 14px 80px; }
   .grid { grid-template-columns:1fr; }
   .burbuja { max-width:94%; }
+  body.en-chat main { padding-bottom:16px; }
+  #vistaChat { height:calc(100dvh - 32px); }
+  .chat-cab h1 { font-size:20px; }
   .chat-entrada { flex-direction:column; align-items:stretch; }
 }

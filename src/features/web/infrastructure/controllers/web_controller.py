@@ -19,6 +19,7 @@ HTML = _leer("index.html")
 ESTILOS = _leer("styles.css")
 SCRIPT_APP = _leer("main.js")
 SCRIPT_TEMA = _leer("script.js")
+SCRIPT_ASISTENTE = _leer("asistente.js")
 SERVICE_WORKER = _leer("sw.js")
 
 
@@ -36,6 +37,10 @@ def estilos():
 
 def script_app():
     return _archivo(SCRIPT_APP, "text/javascript")
+
+
+def script_asistente():
+    return _archivo(SCRIPT_ASISTENTE, "text/javascript")
 
 
 def script_tema():

@@ -90,13 +90,15 @@ Cada formato tiene orientación horizontal o vertical, y la página recuerda la 
 - Etiqueta de 8.5 x 11.5 cm, 4 por hoja.
 - Tira de 2 cm de alto, del ancho de su información.
 
-## Asistente de documentos
+## Asistente
 
-El botón Asistente de la barra lateral abre un chat que genera documentos. Si no se indica el formato, entrega un PDF; también puede entregar Excel (.xlsx), Word (.docx) y PowerPoint (.pptx).
+El botón Asistente de la barra lateral abre una vista aparte (`/asistente`) con un chat que genera documentos y edita productos. El sidebar con las listas sigue a la izquierda, y al elegir una lista, el catálogo o importar se vuelve al editor.
 
-El modelo nunca devuelve código ni archivos: responde solo un JSON con el título y las secciones (subtítulos, texto, listas y tablas), y el servidor lo valida y lo convierte al archivo con su propio diseño. Los textos que empiezan con `=`, `+`, `-` o `@` se guardan como texto en Excel, no como fórmulas.
+Documentos: si no se indica el formato, entrega un PDF; también puede entregar Excel (.xlsx), Word (.docx) y PowerPoint (.pptx). El modelo nunca devuelve código ni archivos: responde solo un JSON con el título y las secciones (subtítulos, texto, listas y tablas), y el servidor lo valida y lo convierte al archivo con su propio diseño. Los textos que empiezan con `=`, `+`, `-` o `@` se guardan como texto en Excel, no como fórmulas.
 
-Límites: 80 secciones, 100 elementos por lista, 12 columnas y 500 filas por tabla, y 20 mensajes cada 10 minutos por IP (el contador usa Redis; sin Redis no se aplica). El archivo se entrega en la misma respuesta del chat, porque Vercel no guarda archivos.
+Edición de productos: por ejemplo, "edita el producto 0035489 y ponle el precio de 1300.90". El modelo solo propone el cambio (código o nombre, y los campos nuevos); la página busca el producto en las listas (y en el catálogo si no está en ninguna), muestra el antes y el después, y solo lo aplica cuando se pulsa Aplicar cambio. Se cambia en todas las listas donde aparezca el código, se marca como editado y se actualiza el catálogo. En modo local se guarda solo en el navegador. Solo se pueden cambiar nombre, detalle, código, medida y precio, con valores exactos (no relativos); no borra productos.
+
+Límites: 80 secciones, 100 elementos por lista, 12 columnas y 500 filas por tabla, 10 cambios por mensaje, y 20 mensajes cada 10 minutos por IP (el contador usa Redis; sin Redis no se aplica). El archivo se entrega en la misma respuesta del chat, porque Vercel no guarda archivos.
 
 ## Línea de comandos
 

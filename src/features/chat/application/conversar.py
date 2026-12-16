@@ -1,5 +1,6 @@
 import json
 
+from src.features.chat.domain.acciones import validar_acciones
 from src.features.chat.domain.mensajes import preparar_historial
 from src.features.chat.domain.prompt import SISTEMA
 
@@ -17,7 +18,8 @@ class Conversar:
         except ValueError:
             datos = None
         if not isinstance(datos, dict):
-            return {"respuesta": str(crudo).strip()[:4000] or "No pude responder, inténtalo de nuevo.", "archivo": None}
+            return {"respuesta": str(crudo).strip()[:4000] or "No pude responder, inténtalo de nuevo.", "archivo": None,
+                    "acciones": []}
         respuesta = str(datos.get("respuesta") or "").strip()[:4000]
         archivo = None
         if datos.get("documento"):
@@ -26,6 +28,15 @@ class Conversar:
             except Exception:
                 respuesta = (respuesta + "\n\n" if respuesta else "") + \
                     "No pude armar el archivo con esos datos. Pídelo de nuevo con un poco más de detalle."
+        acciones, descartadas = validar_acciones(datos.get("acciones"))
+        if descartadas:
+            respuesta = (respuesta + "\n\n" if respuesta else "") + \
+                "Hubo cambios de productos que no pude entender. Pídelos de nuevo con el código y el valor exactos."
         if not respuesta:
-            respuesta = "Listo, aquí tienes el archivo." if archivo else "No te entendí, ¿puedes decirlo de otra forma?"
-        return {"respuesta": respuesta, "archivo": archivo}
+            if archivo:
+                respuesta = "Listo, aquí tienes el archivo."
+            elif acciones:
+                respuesta = "Revisa los cambios y confírmalos."
+            else:
+                respuesta = "No te entendí, ¿puedes decirlo de otra forma?"
+        return {"respuesta": respuesta, "archivo": archivo, "acciones": acciones}

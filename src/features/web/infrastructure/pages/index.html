@@ -73,23 +73,6 @@
       <div id="catResultados" style="overflow-x:auto"></div>
     </div>
 
-    <div class="card" id="panelChat" hidden>
-      <div class="cab">
-        <h2>Asistente de documentos</h2>
-        <div class="acc">
-          <button id="chatNueva">Nueva conversación</button>
-          <button id="chatCerrar">Cerrar</button>
-        </div>
-      </div>
-      <div class="nota" style="margin:0 0 10px">Pídele un documento y te lo entrega listo para descargar. Si no indicas el formato, lo hace en <b>PDF</b>; también puede ser Excel, Word o PowerPoint.</div>
-      <div id="chatMensajes" class="chat-mensajes"></div>
-      <div class="chat-entrada">
-        <textarea id="chatTexto" rows="2" placeholder="Ej: hazme el rol de limpieza de la semana con nombre, día y firma" maxlength="4000"></textarea>
-        <button class="primary" id="chatEnviar"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Enviar</button>
-      </div>
-      <div class="msg" id="chatEstado"></div>
-    </div>
-
     <div class="card" id="panelImp" hidden>
       <h2 id="tituloImp">Importar archivo</h2>
       <div class="nota" style="margin:-4px 0 12px">Los productos del archivo se guardan en una <b>lista nueva</b>; no se mezclan con la lista que tienes abierta.</div>
@@ -180,6 +163,21 @@
     </div>
     </div>
   </div>
+  <section id="vistaChat">
+    <div class="chat-cab">
+      <button id="menuChat" class="solo-movil" aria-label="Abrir menú"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <h1>Asistente</h1>
+      <button id="chatNueva">Nueva conversación</button>
+    </div>
+    <div class="chat-centro">
+    <div id="chatMensajes" class="chat-mensajes"></div>
+    <div class="chat-entrada">
+      <textarea id="chatTexto" rows="2" placeholder="Ej: hazme el rol de limpieza, o edita el producto 0035489 y ponle el precio 1300.90" maxlength="4000"></textarea>
+      <button class="primary" id="chatEnviar"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Enviar</button>
+    </div>
+    <div class="msg" id="chatEstado"></div>
+    </div>
+  </section>
   </main>
 </div>
 
@@ -200,5 +198,6 @@
 </div>
 
 <script src="/main.js"></script>
+<script src="/asistente.js"></script>
 </body>
 </html>
